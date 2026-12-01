@@ -1,7 +1,7 @@
 # Backend Java del chatbot académico
 
-Migración a Java 21 + Spring Boot 4.2.0 de los servicios `MCP.Server` y `Agent` de
-`../proyectoBackend/poc-mpc`. El frontend, las bases de datos y Ollama no cambian.
+Servicios `mcp-server` y `agent` en Java 21 + Spring Boot 4.2.0. El frontend y los
+scripts de las bases de datos están en `../proyectoBackend/poc-mpc`.
 
 ```text
 Frontend React (8080) ──/api/──> agent (5062→5000) ──> Ollama qwen3:8b (11434)
@@ -25,9 +25,7 @@ docker compose --env-file ../proyectoBackend/poc-mpc/.env stop
 - El modelo vive en el volumen `mcp_ollama_data`. En una instalación nueva:
   `docker exec mcp-ollama ollama pull qwen3:8b`
 
-Usa el mismo nombre de proyecto (`poc-mpc`) que el compose original: reemplaza sus
-contenedores y conserva los volúmenes. Para volver a la versión .NET, ejecuta
-`docker compose up -d --build` en `../proyectoBackend/poc-mpc`.
+El proyecto de Docker se llama `poc-mpc`; los datos se conservan en sus volúmenes.
 
 **No uses `docker compose down -v`**: borra las bases de datos.
 
@@ -102,8 +100,8 @@ Estos endpoints no tienen autenticación. En Docker el puerto de `mcp-server` no
 
 Streamable HTTP sin estado en `http://localhost:5000/mcp`.
 
-- El esquema de cada tool está en `src/main/resources/mcp/<nombre>.json`, copiado del
-  servidor .NET. Si cambia un argumento, se actualiza ahí.
+- El esquema de cada tool está en `src/main/resources/mcp/<nombre>.json`. Si cambia un
+  argumento, se actualiza ahí.
 - Respuesta: texto JSON. Consulta sin resultado: contenido vacío.
 - Regla de negocio incumplida en una escritura: `{"exito": false, "codigo", "mensaje"}`
   (`registrar_estudiante` no incluye `codigo`).
@@ -126,7 +124,7 @@ npx @modelcontextprotocol/inspector --cli http://localhost:5000/mcp --transport 
 El JSON Schema se valida con `com.networknt:json-schema-validator` (incluida en el SDK
 MCP), rechazando antes cualquier palabra clave no prevista.
 
-## Diferencias intencionales respecto a .NET
+## Comportamientos a tener en cuenta
 
 1. **Identificadores no inventados** (`ToolArgumentValidator`): la boleta en las
    escrituras, los IDs de `registrar_evaluacion` y el `estudianteId` de
@@ -134,16 +132,16 @@ MCP), rechazando antes cualquier palabra clave no prevista.
    mensaje; el año de cualquier `periodo`, también. Con el modelo real, ante
    "Elimina a un estudiante" se generó una boleta inventada y esta regla la bloqueó.
    Contrapartida: un ID escrito con palabras ("estudiante tres") pide reenviar los datos.
-2. Un `Origin` no permitido recibe 403 (antes se respondía sin cabecera CORS).
-3. Los errores de esquema MCP traen un mensaje descriptivo en lugar del genérico.
-4. Los decimales de `detalles` se devuelven como número, no como `{"$numberDecimal"}`.
+2. Un `Origin` no permitido recibe 403.
+3. Los errores de esquema MCP traen un mensaje descriptivo.
+4. Los decimales de `detalles` se devuelven como número.
 5. Una decisión con un argumento repetido se rechaza con el mensaje de decisión inválida.
 
 ## Pendiente: acentos en los datos de MySQL
 
 Los datos sembrados están **doblemente codificados** (`IngenierÃ­a`). No es un fallo de
 Java ni de JSON: los bytes guardados son erróneos (`C383C2AD` en vez de `C3AD`). Se ven
-"bien" en un cliente configurado en `latin1`. El backend .NET devuelve lo mismo, y por
+"bien" en un cliente configurado en `latin1`. Por
 ello tampoco se puede buscar por nombre un programa con acentos (usar la clave).
 
 Corrección opcional (modifica datos; probada en una copia, no aplicada a tu base):
