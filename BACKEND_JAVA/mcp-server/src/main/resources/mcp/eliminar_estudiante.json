@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "boleta": {
+      "description": "Boleta del estudiante que se desea eliminar, obligatoria y de máximo 20 caracteres.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "boleta"
+  ]
+}

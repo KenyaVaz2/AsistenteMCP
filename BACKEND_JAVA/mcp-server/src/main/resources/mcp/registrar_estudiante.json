@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "boleta": {
+      "description": "Boleta institucional única del estudiante, máximo 20 caracteres.",
+      "type": "string"
+    },
+    "nombre": {
+      "description": "Nombre completo del estudiante, máximo 150 caracteres.",
+      "type": "string"
+    },
+    "correo": {
+      "description": "Correo electrónico del estudiante, máximo 100 caracteres.",
+      "type": "string"
+    },
+    "telefono": {
+      "description": "Teléfono único del estudiante, máximo 20 caracteres.",
+      "type": "string"
+    },
+    "programaAcademico": {
+      "description": "Clave o nombre exacto de un programa académico existente, por ejemplo ISC o Ingeniería en Sistemas Computacionales.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "boleta",
+    "nombre",
+    "correo",
+    "telefono",
+    "programaAcademico"
+  ]
+}

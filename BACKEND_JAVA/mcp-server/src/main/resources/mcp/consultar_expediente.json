@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "boleta": {
+      "description": "Boleta institucional del estudiante.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "boleta"
+  ]
+}

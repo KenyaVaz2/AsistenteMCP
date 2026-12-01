@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "claveGrupo": {
+      "description": "Clave del grupo académico que se desea consultar.",
+      "type": "string"
+    },
+    "periodo": {
+      "description": "Periodo académico del grupo, por ejemplo 2026-1. Junto con claveGrupo identifica al grupo.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "claveGrupo",
+    "periodo"
+  ]
+}

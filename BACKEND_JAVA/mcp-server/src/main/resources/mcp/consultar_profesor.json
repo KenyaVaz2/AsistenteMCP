@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "numeroEmpleado": {
+      "description": "Número de empleado del profesor, por ejemplo EMP001.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "numeroEmpleado"
+  ]
+}

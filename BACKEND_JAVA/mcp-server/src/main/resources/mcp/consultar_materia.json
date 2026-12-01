@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "clave": {
+      "description": "Clave de la materia, por ejemplo ISC202.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "clave"
+  ]
+}

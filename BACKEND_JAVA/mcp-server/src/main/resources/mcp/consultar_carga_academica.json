@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "boleta": {
+      "description": "Boleta institucional del estudiante, por ejemplo 2025000003.",
+      "type": "string"
+    },
+    "periodo": {
+      "description": "Periodo académico de las inscripciones activas y evaluaciones, por ejemplo 2026-2.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "boleta",
+    "periodo"
+  ]
+}

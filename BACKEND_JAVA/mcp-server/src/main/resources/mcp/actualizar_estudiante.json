@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "properties": {
+    "boleta": {
+      "description": "Boleta del estudiante que se desea actualizar, máximo 20 caracteres. No se modifica.",
+      "type": "string"
+    },
+    "nombre": {
+      "description": "Nuevo nombre completo, máximo 150 caracteres. Omitir para conservar el actual.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "correo": {
+      "description": "Nuevo correo electrónico, máximo 100 caracteres. Omitir para conservar el actual.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "telefono": {
+      "description": "Nuevo teléfono único, máximo 20 caracteres. Omitir para conservar el actual.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "programaAcademico": {
+      "description": "Clave o nombre exacto del nuevo programa académico, por ejemplo IIA. Omitir para conservar el actual.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "boleta"
+  ]
+}

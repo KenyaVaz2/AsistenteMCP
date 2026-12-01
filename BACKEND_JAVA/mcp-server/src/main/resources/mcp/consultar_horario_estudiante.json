@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "boleta": {
+      "description": "Boleta institucional del estudiante cuyo horario se desea consultar.",
+      "type": "string"
+    },
+    "periodo": {
+      "description": "Periodo académico para consultar las inscripciones activas del estudiante, por ejemplo 2026-1.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "boleta",
+    "periodo"
+  ]
+}

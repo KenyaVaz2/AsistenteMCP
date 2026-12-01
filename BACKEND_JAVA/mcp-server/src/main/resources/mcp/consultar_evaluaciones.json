@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "estudianteId": {
+      "description": "ID interno del estudiante cuyas evaluaciones se desean consultar.",
+      "type": "integer"
+    },
+    "periodo": {
+      "description": "Periodo académico que se desea consultar, por ejemplo 2026-1.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "estudianteId",
+    "periodo"
+  ]
+}

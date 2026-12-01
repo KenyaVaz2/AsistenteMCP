@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "estudianteId": {
+      "description": "ID interno del estudiante registrado en MySQL.",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "estudianteId"
+  ]
+}

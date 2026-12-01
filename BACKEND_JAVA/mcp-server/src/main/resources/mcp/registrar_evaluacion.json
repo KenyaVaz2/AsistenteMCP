@@ -1,0 +1,129 @@
+{
+  "type": "object",
+  "properties": {
+    "estudianteId": {
+      "description": "ID positivo del estudiante en MySQL.",
+      "type": "integer"
+    },
+    "grupoMateriaId": {
+      "description": "ID positivo de la asignación grupos_materia en MySQL.",
+      "type": "integer"
+    },
+    "materiaId": {
+      "description": "ID positivo de la materia en MySQL.",
+      "type": "integer"
+    },
+    "grupoId": {
+      "description": "ID positivo del grupo en MySQL.",
+      "type": "integer"
+    },
+    "profesorId": {
+      "description": "ID positivo del profesor en MySQL.",
+      "type": "integer"
+    },
+    "periodo": {
+      "description": "Periodo académico YYYY-1 o YYYY-2.",
+      "type": "string"
+    },
+    "intento": {
+      "description": "Ocasión en que se cursa la materia, entero mayor o igual a 1.",
+      "type": "integer"
+    },
+    "evaluaciones": {
+      "description": "Lista no vacía de componentes con tipo, nombre, calificacion y fecha; opcionalmente ponderacion, observaciones, detalles y entregables.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "description": "PARCIAL, PROYECTO, PRACTICA, LABORATORIO, EXPOSICION, TAREA, EXAMEN_FINAL u OTRO.",
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string"
+          },
+          "calificacion": {
+            "description": "Calificación obtenida, entre 0 y 10.",
+            "type": "number"
+          },
+          "fecha": {
+            "description": "Fecha ISO 8601 con zona horaria, por ejemplo 2026-09-16T12:00:00Z.",
+            "type": "string",
+            "format": "date-time"
+          },
+          "ponderacion": {
+            "description": "Porcentaje entre 0 y 100; omitir si no está disponible.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "observaciones": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detalles": {
+            "description": "Objeto con información variable; conserva objetos, listas y campos desconocidos.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "entregables": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string"
+                },
+                "tipo": {
+                  "type": "string"
+                },
+                "referencia": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "nombre",
+                "tipo"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tipo",
+          "nombre",
+          "calificacion",
+          "fecha"
+        ]
+      }
+    },
+    "calificacionFinal": {
+      "description": "Calificación final entre 0 y 10. Omitir si aún no está disponible.",
+      "type": [
+        "number",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "estudianteId",
+    "grupoMateriaId",
+    "materiaId",
+    "grupoId",
+    "profesorId",
+    "periodo",
+    "intento",
+    "evaluaciones"
+  ]
+}
