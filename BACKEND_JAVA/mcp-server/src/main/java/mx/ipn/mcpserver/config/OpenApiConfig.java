@@ -1,0 +1,34 @@
+package mx.ipn.mcpserver.config;
+
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.tags.Tag;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.util.List;
+
+/** Informacion general de la documentacion OpenAPI y orden de los grupos en Swagger UI. */
+@Configuration
+public class OpenApiConfig {
+
+    @Bean
+    public OpenAPI openApi() {
+        return new OpenAPI()
+                .info(new Info()
+                        .title("AsistenteMCP - API REST Académica")
+                        .version("1.0.0")
+                        .description("API REST para la consulta y gestión de información académica de estudiantes, "
+                                + "profesores, materias, grupos, horarios y demás funcionalidades existentes."))
+                .tags(List.of(
+                        new Tag().name("Estudiantes").description("Consulta, registro, actualización y baja de estudiantes."),
+                        new Tag().name("Profesores").description("Consulta de profesores."),
+                        new Tag().name("Materias").description("Consulta de materias."),
+                        new Tag().name("Grupos").description("Consulta de grupos y sus materias por periodo."),
+                        new Tag().name("Horarios").description("Horario de un estudiante por periodo."),
+                        new Tag().name("Carga académica").description("Materias inscritas por un estudiante en un periodo."),
+                        new Tag().name("Historial académico").description("Historial por periodos de un estudiante."),
+                        new Tag().name("Expedientes").description("Datos del estudiante junto con su historial."),
+                        new Tag().name("Evaluaciones").description("Consulta y registro de evaluaciones.")));
+    }
+}
