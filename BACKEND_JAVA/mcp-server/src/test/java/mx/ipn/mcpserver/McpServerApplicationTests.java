@@ -22,6 +22,14 @@ class McpServerApplicationTests {
     @Value("${local.server.port}")
     private int puerto;
 
+    @Value("${spring.mail.host}")
+    private String servidorDeCorreo;
+
+    @Test
+    void lasPruebasNoUsanElServidorDeCorreoReal() {
+        assertThat(servidorDeCorreo).isEqualTo("localhost");
+    }
+
     @Test
     void publicaLasTreceTools() throws Exception {
         String respuesta = mcp("tools/list", "{}");

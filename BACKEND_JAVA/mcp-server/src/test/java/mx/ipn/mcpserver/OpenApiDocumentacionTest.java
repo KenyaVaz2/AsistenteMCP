@@ -59,7 +59,8 @@ class OpenApiDocumentacionTest {
                 "GET /estudiantes/{boleta}/archivos/{id}/descargar",
                 "DELETE /estudiantes/{boleta}/archivos/{id}",
                 "GET /estudiantes/{boleta}/reporte",
-                "POST /estudiantes/{boleta}/reporte/guardar");
+                "POST /estudiantes/{boleta}/reporte/guardar",
+                "POST /estudiantes/{boleta}/enviarExpediente");
         assertThat(paths.propertyNames()).doesNotContain("/mcp");
     }
 

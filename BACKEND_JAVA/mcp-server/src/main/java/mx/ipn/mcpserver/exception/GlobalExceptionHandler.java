@@ -47,6 +47,11 @@ public class GlobalExceptionHandler {
         return problema(HttpStatus.INTERNAL_SERVER_ERROR, ex);
     }
 
+    @ExceptionHandler(CorreoException.class)
+    public ProblemDetail correo(CorreoException ex) {
+        return problema(ex.getEstado(), ex);
+    }
+
     private ProblemDetail problema(HttpStatus status, BusinessException ex) {
         ProblemDetail detalle = ProblemDetail.forStatusAndDetail(status, ex.getMessage());
         detalle.setProperty("codigo", ex.getCodigo());

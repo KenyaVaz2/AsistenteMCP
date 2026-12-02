@@ -170,6 +170,23 @@ puede tener cero, uno o varios, y nunca se crean automáticamente.
     ./mvnw test -Dtest=ReporteIntegracionTest
   ```
 
+### Correo (Gmail SMTP, no es tool MCP)
+
+- `POST /estudiantes/{boleta}/enviarExpediente`: genera el expediente y lo envía como adjunto al
+  correo registrado. **No guarda el archivo.** 200 significa que el servidor SMTP aceptó el mensaje.
+- Tras un registro exitoso por **REST** se envía un correo de bienvenida; si falla, el registro se
+  conserva y el error queda en el log. El registro por la tool MCP no envía nada.
+- Credenciales en `mcp-server/secretos.properties` (excluido de git): `GMAIL_USER` y
+  `GMAIL_APP_PASSWORD` (contraseña de aplicación). Reiniciar tras cambiarlo. En Docker no se
+  configuran, así que ahí no se envían correos.
+- Nunca se envía a los dominios de `correo.dominios-bloqueados` (`alumno.mx`, el de los datos de
+  ejemplo).
+- Errores: 400 `CORREO_DESTINATARIO_INVALIDO`, 404 estudiante, 502 `CORREO_AUTENTICACION` o
+  `CORREO_NO_ENVIADO`, 503 `CORREO_NO_CONFIGURADO`.
+- Pruebas: el envío se simula y `src/test/resources/config/application.properties` impide usar
+  Gmail. `CorreoIntegracionTest` escribe, por lo que solo corre con `CORREO_IT=true` contra bases
+  temporales (como `ReporteIntegracionTest`, más el programa `TST` y el estudiante `T0001`).
+
 ### Contrato MCP
 
 Streamable HTTP sin estado en `http://localhost:5000/mcp`.

@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import mx.ipn.mcpserver.dto.ActualizarEstudianteDTO;
 import mx.ipn.mcpserver.dto.EstudianteDTO;
 import mx.ipn.mcpserver.dto.RegistrarEstudianteDTO;
+import mx.ipn.mcpserver.service.CorreoService;
 import mx.ipn.mcpserver.service.EstudianteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -28,6 +29,7 @@ import static org.springframework.http.ResponseEntity.ok;
 public class EstudianteController {
 
     private final EstudianteService estudianteService;
+    private final CorreoService correoService;
 
     @Operation(summary = "Consultar un estudiante por boleta",
             description = "Devuelve los datos del estudiante y el nombre de su programa académico.")
@@ -48,7 +50,8 @@ public class EstudianteController {
 
     @Operation(summary = "Registrar un estudiante",
             description = "Crea un estudiante. El programa académico se indica con su clave o con su nombre exacto. "
-                    + "La boleta y el teléfono no pueden repetirse.")
+                    + "La boleta y el teléfono no pueden repetirse. Tras el registro se envía un correo de "
+                    + "bienvenida; si el envío falla, el registro se conserva.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Estudiante registrado",
                     content = @Content(schema = @Schema(implementation = EstudianteDTO.class))),
@@ -71,6 +74,8 @@ public class EstudianteController {
             @RequestBody
             RegistrarEstudianteDTO dto){
         EstudianteDTO estudianteGuardado = estudianteService.registrarEstudiante(dto);
+        //Solo el registro REST envia correo; la tool MCP usa el Service directamente
+        correoService.enviarBienvenida(estudianteGuardado);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
