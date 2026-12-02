@@ -42,6 +42,32 @@ class ArchivoServiceTest {
     }
 
     @Test
+    void guardarAlmacenaUnContenidoGeneradoEnMemoria() {
+        when(estudianteDAO.findByBoleta("2030")).thenReturn(Optional.of(estudiante(7)));
+        when(archivoDAO.save(any())).thenAnswer(llamada -> llamada.getArgument(0));
+
+        ArchivoDTO respuesta = service.guardar("2030", "expediente_2030.pdf", "application/pdf", new byte[]{1, 2});
+
+        assertThat(respuesta.getNombre()).isEqualTo("expediente_2030.pdf");
+        assertThat(respuesta.getTipoMime()).isEqualTo("application/pdf");
+        assertThat(respuesta.getTamano()).isEqualTo(2L);
+        assertThat(respuesta.getFechaSubida()).isNotNull();
+    }
+
+    @Test
+    void guardarAplicaLasMismasValidacionesQueSubir() {
+        when(estudianteDAO.findByBoleta("2030")).thenReturn(Optional.of(estudiante(7)));
+
+        assertThatThrownBy(() -> service.guardar("2030", "a.pdf", "application/pdf", new byte[0]))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.guardar("2030", "a.txt", "text/plain", new byte[]{1}))
+                .isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> service.guardar("2030", "a.pdf", "application/pdf", new byte[101]))
+                .isInstanceOf(ArchivoDemasiadoGrandeException.class);
+        verify(archivoDAO, never()).save(any());
+    }
+
+    @Test
     void subirGuardaElArchivoYDevuelveSoloMetadatos() {
         when(estudianteDAO.findByBoleta("2030")).thenReturn(Optional.of(estudiante(7)));
         when(archivoDAO.save(any())).thenAnswer(llamada -> {

@@ -3,5 +3,6 @@ respaldo_*.sql
 
 # Credenciales y temporales
 .env
+secretos.properties
 *.log
 *.tar.gz

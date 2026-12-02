@@ -45,31 +45,30 @@ public class ArchivoService {
         Estudiante estudiante = buscarEstudiante(boleta);
 
         if (archivo == null || archivo.isEmpty()) {
-            throw new BadRequestException("ARCHIVO_VACIO", "El archivo está vacío o no se envió.");
+            throw archivoVacio();
         }
-        if (archivo.getSize() > tamanoMaximo) {
-            throw new ArchivoDemasiadoGrandeException("El archivo excede el tamaño máximo de "
-                    + DataSize.ofBytes(tamanoMaximo).toMegabytes() + " MB.");
-        }
-        String tipo = tipoMime(archivo.getContentType());
-        if (!TIPOS_PERMITIDOS.contains(tipo)) {
-            throw new BadRequestException("TIPO_NO_PERMITIDO",
-                    "Tipo de archivo no permitido. Solo se aceptan PDF (application/pdf), JPG (image/jpeg) y PNG (image/png).");
-        }
-
-        Archivo nuevo = new Archivo();
-        nuevo.setEstudiante(estudiante);
-        nuevo.setNombre(limpiarNombre(archivo.getOriginalFilename()));
-        nuevo.setTipoMime(tipo);
-        nuevo.setTamano(archivo.getSize());
+        String tipo = validar(archivo.getSize(), archivo.getContentType());
+        byte[] contenido;
         try {
-            nuevo.setContenido(archivo.getBytes());
+            contenido = archivo.getBytes();
         } catch (IOException ex) {
             throw new PersistenciaException("ERROR_LECTURA_ARCHIVO", "No fue posible leer el archivo recibido.", ex);
         }
-        nuevo.setFechaSubida(LocalDateTime.now());
 
-        return convertirADTO(archivoDAO.save(nuevo));
+        return almacenar(estudiante, archivo.getOriginalFilename(), tipo, archivo.getSize(), contenido);
+    }
+
+    /** Guarda un contenido generado en memoria, con las mismas validaciones que una subida. */
+    @Transactional
+    public ArchivoDTO guardar(String boleta, String nombre, String tipoDeclarado, byte[] contenido) {
+        Estudiante estudiante = buscarEstudiante(boleta);
+
+        if (contenido == null || contenido.length == 0) {
+            throw archivoVacio();
+        }
+        String tipo = validar(contenido.length, tipoDeclarado);
+
+        return almacenar(estudiante, nombre, tipo, contenido.length, contenido);
     }
 
     /** Solo metadatos; el contenido binario no se lee. */
@@ -112,6 +111,36 @@ public class ArchivoService {
         return estudianteDAO.findByBoleta(boletaBuscada)
                 .orElseThrow(() -> new ResourceNotFoundException("ESTUDIANTE_NO_ENCONTRADO",
                         "No existe un estudiante con esa boleta."));
+    }
+
+    private BadRequestException archivoVacio() {
+        return new BadRequestException("ARCHIVO_VACIO", "El archivo está vacío o no se envió.");
+    }
+
+    //Tamano y tipo permitidos; devuelve el tipo MIME normalizado
+    private String validar(long tamano, String tipoDeclarado) {
+        if (tamano > tamanoMaximo) {
+            throw new ArchivoDemasiadoGrandeException("El archivo excede el tamaño máximo de "
+                    + DataSize.ofBytes(tamanoMaximo).toMegabytes() + " MB.");
+        }
+        String tipo = tipoMime(tipoDeclarado);
+        if (!TIPOS_PERMITIDOS.contains(tipo)) {
+            throw new BadRequestException("TIPO_NO_PERMITIDO",
+                    "Tipo de archivo no permitido. Solo se aceptan PDF (application/pdf), JPG (image/jpeg) y PNG (image/png).");
+        }
+        return tipo;
+    }
+
+    private ArchivoDTO almacenar(Estudiante estudiante, String nombre, String tipo, long tamano, byte[] contenido) {
+        Archivo nuevo = new Archivo();
+        nuevo.setEstudiante(estudiante);
+        nuevo.setNombre(limpiarNombre(nombre));
+        nuevo.setTipoMime(tipo);
+        nuevo.setTamano(tamano);
+        nuevo.setContenido(contenido);
+        nuevo.setFechaSubida(LocalDateTime.now());
+
+        return convertirADTO(archivoDAO.save(nuevo));
     }
 
     //"image/png; charset=x" -> "image/png"

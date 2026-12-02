@@ -137,6 +137,39 @@ puede tener cero, uno o varios, y nunca se crean automáticamente.
     ./mvnw test -Dtest=ArchivoIntegracionTest
   ```
 
+### Expediente académico en PDF (no es tool MCP)
+
+| Método y ruta | Descripción |
+|---|---|
+| `GET /estudiantes/{boleta}/reporte` | Genera y descarga `expediente_{boleta}.pdf`. No guarda nada |
+| `POST /estudiantes/{boleta}/reporte/guardar` | Genera el PDF y lo guarda con el módulo de archivos. 201 con metadatos; cada llamada crea un archivo |
+
+- Diseño en guinda con encabezado "Instituto Politécnico Nacional / Escuela Superior de Cómputo"
+  y los logos de IPN y ESCOM (`src/main/resources/reportes/`), con la leyenda de documento sin
+  validez oficial en cada página.
+- Contenido: datos del estudiante, resumen, historial por periodo, y materias en curso con sus
+  evaluaciones. Los periodos en curso se obtienen de las inscripciones `ACTIVA`.
+- **Promedio informativo**: promedio simple del último intento de cada materia cerrada del
+  historial, incluidas las reprobadas. No es un dato oficial.
+- No incluye la trayectoria académica. De las evaluaciones no muestra detalles ni entregables.
+- Biblioteca: [OpenPDF](https://github.com/LibrePDF/OpenPDF) 2.0.3 (LGPL 2.1 / MPL 2.0). La fuente
+  estándar cubre el español, no otros alfabetos ni emojis.
+- Zona horaria de la fecha de generación: `REPORTES_ZONA_HORARIA` (por defecto
+  `America/Mexico_City`).
+- Para adjuntarlo a un correo: `ReporteService.generarExpediente(boleta)` devuelve nombre, tipo y
+  `byte[]` sin guardar nada.
+- Pruebas: `ReporteServiceTest`, `ExpedientePdfServiceTest` y `ReporteControllerTest` no usan bases.
+  `ReporteIntegracionTest` escribe, por lo que solo corre con `REPORTES_IT=true` contra un MySQL
+  **temporal** (puerto 3317) y un MongoDB **temporal** (otro puerto que no sea 27017), cargados con
+  `init.sql`, `seed.sql`, `scripts/corregir_acentos.sql`, `scripts/crear_tabla_archivos.sql`,
+  `init.js`, `seed.js` y un estudiante `T0001` sin historial ni inscripciones:
+
+  ```bash
+  REPORTES_IT=true MYSQL_PORT=3317 MYSQL_USER=... MYSQL_PASSWORD=... MYSQL_DATABASE=escuela \
+    MONGO_PORT=27018 MONGO_USER=... MONGO_PASSWORD=... MONGO_DATABASE=escuela \
+    ./mvnw test -Dtest=ReporteIntegracionTest
+  ```
+
 ### Contrato MCP
 
 Streamable HTTP sin estado en `http://localhost:5000/mcp`.

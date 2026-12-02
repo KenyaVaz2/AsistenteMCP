@@ -30,6 +30,7 @@ public class OpenApiConfig {
                         new Tag().name("Historial académico").description("Historial por periodos de un estudiante."),
                         new Tag().name("Expedientes").description("Datos del estudiante junto con su historial."),
                         new Tag().name("Evaluaciones").description("Consulta y registro de evaluaciones."),
-                        new Tag().name("Archivos").description("Subida, consulta, descarga y eliminación de archivos de un estudiante.")));
+                        new Tag().name("Archivos").description("Subida, consulta, descarga y eliminación de archivos de un estudiante."),
+                        new Tag().name("Reportes").description("Expediente académico de un estudiante en PDF.")));
     }
 }

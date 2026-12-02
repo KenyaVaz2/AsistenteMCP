@@ -13,6 +13,19 @@ public interface InscripcionDAO extends JpaRepository<Inscripcion, Integer> {
 
     boolean existsByEstudianteId(Integer estudianteId);
 
+    //Periodos en los que el estudiante tiene inscripciones con el estado indicado
+    @Query("""
+            select distinct g.periodo
+            from Inscripcion i
+            join GrupoMateria gm on i.grupoMateriaId = gm.id
+            join Grupo g on gm.grupoId = g.id
+            where i.estudianteId = :estudianteId
+              and i.estado = :estado
+            order by g.periodo
+            """)
+    List<String> findPeriodosByEstudianteIdAndEstado(@Param("estudianteId") Integer estudianteId,
+                                                     @Param("estado") EstadoInscripcion estado);
+
     //Una sola consulta con joins para evitar N+1
     @Query("""
             select new mx.ipn.mcpserver.dto.MateriaCargaAcademicaDTO(
