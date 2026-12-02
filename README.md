@@ -15,13 +15,13 @@ Frontend React (8080) ──/api/──> agent (5062→5000) ──> Ollama qwen
 | Parte | Función |
 |---|---|
 | `agent` | Recibe el chat (`POST /chat`), pide la decisión al modelo y ejecuta la tool |
-| `mcp-server` | Expone las 13 tools MCP y los endpoints REST; accede a las bases de datos |
+| `mcp-server` | Expone las 13 tools MCP y los endpoints REST (incluidos archivos, expediente PDF y correo); accede a las bases de datos |
 | MySQL | Datos relacionales |
 | MongoDB | Historial académico y evaluaciones |
 | Frontend | Interfaz del chat |
 
 **Tecnologías:** Java 21, Spring Boot 4.2.0, Spring AI (servidor MCP), SDK MCP,
-Spring Data JPA y MongoDB, React 19, Vite, MySQL 8.0, MongoDB 8.2, Ollama y Docker.
+Spring Data JPA y MongoDB, Springdoc (Swagger UI), OpenPDF, Spring Mail, React 19, Vite, MySQL 8.0, MongoDB 8.2, Ollama y Docker.
 
 ## Estructura
 
@@ -54,6 +54,11 @@ docker compose --env-file ../proyectoBackend/poc-mpc/.env up -d --build
 
 # 3. Descargar el modelo (solo la primera vez)
 docker exec mcp-ollama ollama pull qwen3:8b
+
+# 4. Crear la tabla de archivos (solo la primera vez)
+set -a; . ../proyectoBackend/poc-mpc/.env; set +a
+docker exec -i -e MYSQL_PWD="$MYSQL_PASSWORD" mcp-mysql mysql \
+  -u "$MYSQL_USER" "$MYSQL_DATABASE" < scripts/crear_tabla_archivos.sql
 ```
 
 - Frontend: <http://localhost:8080>
@@ -66,6 +71,19 @@ Notas:
 - `compose.yaml` pide una GPU NVIDIA para Ollama. Sin ella, quita localmente el
   bloque `deploy` del servicio `ollama`.
 - **No uses `docker compose down -v`**: borra las bases de datos.
+
+### Swagger UI y correo
+
+En Docker el puerto del `mcp-server` no se publica. Para usar Swagger se ejecuta en local, con
+MySQL y MongoDB encendidos:
+
+```bash
+cd BACKEND_JAVA/mcp-server
+SERVER_ADDRESS=127.0.0.1 ./mvnw spring-boot:run   # http://localhost:5000/swagger-ui/index.html
+```
+
+Para enviar correos, crear `BACKEND_JAVA/mcp-server/secretos.properties` (**no se sube a Git**)
+con `GMAIL_USER` y `GMAIL_APP_PASSWORD` (contraseña de aplicación de Google).
 
 ### Pruebas
 
@@ -80,19 +98,25 @@ cd ../mcp-server && ./mvnw clean verify  # requiere MySQL y MongoDB encendidos
 
 ## Estado del proyecto
 
-Revisado el 1 de diciembre de 2026, con base en los requisitos del Segundo Avance.
+Actualizado el 2 de diciembre de 2026, con base en los requisitos del Segundo Avance.
+
+**Siguiente paso: migrar la base de datos relacional a YugabyteDB.**
 
 ### Lo que ya está
 
 - [x] Backend en Spring Boot separado por capas (controller, service, dao, dto, entity)
-- [x] Más de 5 entidades en MySQL (9 tablas)
+- [x] Más de 5 entidades en MySQL (10 tablas)
 - [x] 13 tools MCP
-- [x] Chat con el contrato `POST /chat`
-- [x] Endpoints REST en `mcp-server`
+- [x] Chat con el contrato `POST /chat`, probado desde el navegador
+- [x] Endpoints REST en `mcp-server`, documentados con Swagger UI
 - [x] Validación de datos y manejo de excepciones
-- [x] Scripts de creación y datos de prueba para MySQL y MongoDB
+- [x] Archivos de estudiantes: subir, listar, descargar y eliminar (PDF, JPG y PNG)
+- [x] Expediente académico en PDF: descarga y guardado bajo solicitud
+- [x] Correo con SMTP de Gmail: envío del expediente adjunto y bienvenida al registrar por REST
+- [x] Scripts de creación y datos de prueba para MySQL y MongoDB; acentos corregidos
 - [x] Ejecución con Docker Compose
-- [x] 47 pruebas automáticas aprobadas (29 de `agent` y 18 de `mcp-server`)
+- [x] 129 pruebas automáticas aprobadas (100 de `mcp-server`, incluidas las de integración sobre
+  bases temporales, y 29 de `agent`)
 - [x] Código en GitHub
 
 ### Cobertura actual de la API REST
@@ -100,6 +124,7 @@ Revisado el 1 de diciembre de 2026, con base en los requisitos del Segundo Avanc
 | Entidad | Consultar | Crear | Actualizar | Eliminar |
 |---|:---:|:---:|:---:|:---:|
 | Estudiante | ✅ por boleta | ✅ | ✅ | ✅ |
+| Archivo | ✅ por estudiante | ✅ | ❌ | ✅ |
 | Evaluaciones (MongoDB) | ✅ | ✅ | ❌ | ❌ |
 | Profesor | ✅ por número de empleado | ❌ | ❌ | ❌ |
 | Materia | ✅ por clave | ❌ | ❌ | ❌ |
@@ -114,10 +139,10 @@ endpoints para listar todos los registros de una entidad.
 
 ## Lo que falta
 
-### 1. Base de datos en la nube
+### 1. Base de datos en la nube: YugabyteDB (siguiente)
 
-- [ ] Elegir Supabase o YugabyteDB y crear la instancia
-- [ ] Adaptar `init.sql` y `seed.sql` de MySQL a PostgreSQL
+- [ ] Crear la instancia de YugabyteDB
+- [ ] Adaptar `init.sql`, `seed.sql` y `crear_tabla_archivos.sql` de MySQL a PostgreSQL
 - [ ] Cambiar el driver y la configuración del `mcp-server`
 - [ ] Cargar los datos de prueba
 - [ ] Decidir qué hacer con MongoDB: alojarlo en la nube o pasar sus datos a PostgreSQL
@@ -128,40 +153,22 @@ endpoints para listar todos los registros de una entidad.
   Estudiante, Profesor, Materia, Grupo y Programa académico
 - [ ] Proteger los endpoints: hoy **no tienen autenticación**
 
-### 3. Documentación con Swagger
-
-- [ ] Agregar Springdoc OpenAPI (Swagger UI)
-- [ ] Documentar endpoints, parámetros y formatos de respuesta
-
-### 4. Archivos
-
-- [ ] Subir, almacenar y recuperar archivos (por definir: por ejemplo, documentos
-  del estudiante)
-
-### 5. Correo
-
-- [ ] Envío automático con SMTP de Gmail (por definir: por ejemplo, al registrar
-  un estudiante)
-- [ ] Guardar la contraseña de aplicación como variable de entorno, no en el código
-
-### 6. Despliegue
+### 3. Despliegue
 
 - [ ] Publicar el backend en Render, Azure, Fly.io o similar
+- [ ] Configurar ahí las credenciales de correo como variables de entorno
 - [ ] Definir cómo funcionará Ollama: es probable que `qwen3:8b` no quepa en un
   plan gratuito
 - [ ] Obtener la URL pública y probarla
 
-### 7. Pruebas y correcciones
+### 4. Pruebas por completar
 
 - [ ] Probar las 13 consultas con el modelo real
 - [ ] Comprobar que "Consulta las evaluaciones detalladas del estudiante con ID
   interno 3" (sin periodo) no ejecute ninguna tool
-- [ ] Probar la interfaz en un navegador
 - [ ] Probar el tiempo de espera real de Ollama
-- [ ] Corregir los acentos de los datos de MySQL (ver
-  [BACKEND_JAVA/README.md](BACKEND_JAVA/README.md#pendiente-acentos-en-los-datos-de-mysql))
 
-### 8. Entregables para Moodle
+### 5. Entregables para Moodle
 
 - [ ] Informe en PDF: arquitectura desplegada, diagrama de base de datos y
   evidencias de correo, archivos y Swagger UI

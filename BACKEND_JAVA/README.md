@@ -50,6 +50,11 @@ El `mcp-server` lee las credenciales de variables de entorno o de
 `mcp-server/.env` tiene prioridad sobre el primero). En IntelliJ, el *Working directory* de la
 configuración de ejecución debe ser la carpeta `mcp-server`.
 
+Swagger UI queda en <http://localhost:5000/swagger-ui/index.html>. Para que solo sea accesible
+desde el equipo (los endpoints no tienen autenticación): `SERVER_ADDRESS=127.0.0.1
+./mvnw spring-boot:run`. Las credenciales de correo se leen de `mcp-server/secretos.properties`
+(ver la sección de correo).
+
 Para el agent se pueden cambiar `MCP_SERVER_URL`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
 `CORS_ALLOWED_ORIGINS` y `SERVER_PORT`.
 
@@ -60,8 +65,10 @@ cd mcp-server && ./mvnw clean verify   # requiere MySQL y MongoDB encendidos
 cd agent      && ./mvnw clean verify   # no requiere servicios
 ```
 
-Las pruebas de `mcp-server` incluyen 4 de integración que solo consultan, o hacen
-llamadas que se rechazan antes de escribir.
+`McpServerApplicationTests` y `OpenApiDocumentacionTest` usan las bases configuradas, solo para
+consultar o con llamadas que se rechazan antes de escribir. Las pruebas de integración que
+escriben (`ArchivoIntegracionTest`, `ReporteIntegracionTest`, `CorreoIntegracionTest`) se omiten
+salvo que se activen contra bases temporales. Ninguna prueba envía correos reales.
 
 ## Estructura de mcp-server (`mx.ipn.mcpserver`)
 
@@ -73,7 +80,7 @@ llamadas que se rechazan antes de escribir.
 | `service` | Reglas de negocio, transacciones y conversiones |
 | `controller` | Endpoints REST de prueba |
 | `tool` | Las 13 tools MCP; solo delegan en los Services |
-| `config` | MCP y MongoDB |
+| `config` | MCP, MongoDB y OpenAPI |
 | `exception` | Excepciones de negocio y manejo REST |
 
 ### Endpoints REST de prueba
@@ -228,12 +235,13 @@ MCP), rechazando antes cualquier palabra clave no prevista.
 4. Los decimales de `detalles` se devuelven como número.
 5. Una decisión con un argumento repetido se rechaza con el mensaje de decisión inválida.
 
-## Pendiente: acentos en los datos de MySQL
+## Acentos en los datos de MySQL
 
-Los datos sembrados están **doblemente codificados** (`IngenierÃ­a`). No es un fallo de
+Los datos que genera `seed.sql` quedan **doblemente codificados** (`IngenierÃ­a`). No es un fallo de
 Java ni de JSON: los bytes guardados son erróneos (`C383C2AD` en vez de `C3AD`). Se ven
 "bien" en un cliente configurado en `latin1`. Por
-ello tampoco se puede buscar por nombre un programa con acentos (usar la clave).
+ello, sin la corrección, tampoco se puede buscar por nombre un programa con acentos (usar la
+clave).
 
 Corrección (aplicada a la base real el 2026-12-01, con respaldo previo; el script es idempotente):
 
