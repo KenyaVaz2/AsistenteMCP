@@ -1,0 +1,7 @@
+# Respaldos de bases de datos (contienen datos reales)
+respaldo_*.sql
+
+# Credenciales y temporales
+.env
+*.log
+*.tar.gz

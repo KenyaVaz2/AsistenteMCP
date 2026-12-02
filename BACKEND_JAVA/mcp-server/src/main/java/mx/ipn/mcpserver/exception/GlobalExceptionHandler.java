@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * Solo aplica a los Controllers REST de prueba. Las tools MCP tratan sus
@@ -25,6 +26,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ProblemDetail datosInvalidos(BadRequestException ex) {
         return problema(HttpStatus.BAD_REQUEST, ex);
+    }
+
+    @ExceptionHandler(ArchivoDemasiadoGrandeException.class)
+    public ProblemDetail archivoDemasiadoGrande(ArchivoDemasiadoGrandeException ex) {
+        return problema(HttpStatus.CONTENT_TOO_LARGE, ex);
+    }
+
+    //Limite del servidor (spring.servlet.multipart.max-file-size), antes de llegar al Service
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ProblemDetail archivoExcedeLimite(MaxUploadSizeExceededException ex) {
+        ProblemDetail detalle = ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
+                "El archivo excede el tamaño máximo permitido.");
+        detalle.setProperty("codigo", "ARCHIVO_DEMASIADO_GRANDE");
+        return detalle;
     }
 
     @ExceptionHandler(PersistenciaException.class)

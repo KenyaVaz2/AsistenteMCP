@@ -96,6 +96,47 @@ llamadas que se rechazan antes de escribir.
 
 Estos endpoints no tienen autenticación. En Docker el puerto de `mcp-server` no se publica.
 
+### Archivos de estudiantes (no son tools MCP)
+
+Módulo REST para guardar PDF, JPG y PNG de un estudiante **dentro de MySQL** (tabla `archivos`,
+contenido en `LONGBLOB`; en PostgreSQL/YugabyteDB sería `BYTEA`). Son opcionales: un estudiante
+puede tener cero, uno o varios, y nunca se crean automáticamente.
+
+| Método y ruta | Descripción |
+|---|---|
+| `POST /estudiantes/{boleta}/archivos` | Sube un archivo (`multipart/form-data`, campo `archivo`). 201 con metadatos |
+| `GET /estudiantes/{boleta}/archivos` | Lista solo metadatos (sin contenido) |
+| `GET /estudiantes/{boleta}/archivos/{id}/descargar` | Descarga con `Content-Type` y `Content-Disposition: attachment` |
+| `DELETE /estudiantes/{boleta}/archivos/{id}` | Elimina el archivo; devuelve sus metadatos |
+
+- Tipos permitidos (por el MIME declarado): `application/pdf`, `image/jpeg`, `image/png`. Vacío o
+  tipo no permitido: 400. Más del límite: 413. Estudiante inexistente, o archivo que no es de ese
+  estudiante: 404.
+- Límite: `archivos.tamano-maximo` (10MB) en `application.properties`. Si lo subes, sube también
+  `spring.servlet.multipart.max-request-size`.
+- **Requiere crear la tabla** con `scripts/crear_tabla_archivos.sql` (no modifica tablas existentes;
+  Hibernate está en `ddl-auto=none` y nunca cambia el esquema). Sin la tabla solo fallan estos
+  4 endpoints. Pasos (haz un respaldo antes con `mysqldump`, como en la sección de acentos):
+
+  ```bash
+  set -a; . ../proyectoBackend/poc-mpc/.env; set +a
+  docker exec -i -e MYSQL_PWD="$MYSQL_PASSWORD" mcp-mysql mysql \
+    -u "$MYSQL_USER" "$MYSQL_DATABASE" < scripts/crear_tabla_archivos.sql
+  ```
+- La FK es `ON DELETE RESTRICT`: un estudiante con archivos no se puede eliminar
+  (`DELETE /estudiantes/eliminarEstudiante/{boleta}` responde 409 `ESTUDIANTE_CON_DEPENDENCIAS`);
+  primero hay que eliminar sus archivos. Este comportamiento no requirió cambiar `EstudianteService`.
+- Pruebas: `ArchivoServiceTest` y `ArchivoControllerTest` corren con `mvn test`.
+  `ArchivoIntegracionTest` escribe datos, por lo que solo corre con `ARCHIVOS_IT=true` y contra un
+  MySQL **temporal** en el puerto 3317 (se niega a usar el 3307, el de la base real). Necesita el
+  `init.sql`, `scripts/crear_tabla_archivos.sql`, el programa `TST` y los estudiantes `T0001`,
+  `T0002` y `T0003`:
+
+  ```bash
+  ARCHIVOS_IT=true MYSQL_PORT=3317 MYSQL_USER=... MYSQL_PASSWORD=... MYSQL_DATABASE=escuela \
+    ./mvnw test -Dtest=ArchivoIntegracionTest
+  ```
+
 ### Contrato MCP
 
 Streamable HTTP sin estado en `http://localhost:5000/mcp`.
@@ -144,7 +185,7 @@ Java ni de JSON: los bytes guardados son erróneos (`C383C2AD` en vez de `C3AD`)
 "bien" en un cliente configurado en `latin1`. Por
 ello tampoco se puede buscar por nombre un programa con acentos (usar la clave).
 
-Corrección opcional (modifica datos; probada en una copia, no aplicada a tu base):
+Corrección (aplicada a la base real el 2026-12-01, con respaldo previo; el script es idempotente):
 
 ```bash
 set -a; . ../proyectoBackend/poc-mpc/.env; set +a
