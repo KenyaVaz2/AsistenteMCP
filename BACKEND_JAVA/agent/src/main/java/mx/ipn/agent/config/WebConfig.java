@@ -23,8 +23,8 @@ public class WebConfig implements WebMvcConfigurer {
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
                 .allowedOrigins(origenesPermitidos)
-                .allowedMethods("POST")
-                .allowedHeaders("Content-Type");
+                .allowedMethods("GET", "POST")
+                .allowedHeaders("Content-Type", "Authorization");
     }
 
     /** message debe ser texto: {"message": 5} es una solicitud invalida. */

@@ -50,13 +50,32 @@ El `mcp-server` lee las credenciales de variables de entorno o de
 `mcp-server/.env` tiene prioridad sobre el primero). En IntelliJ, el *Working directory* de la
 configuración de ejecución debe ser la carpeta `mcp-server`.
 
-Swagger UI queda en <http://localhost:5000/swagger-ui/index.html>. Para que solo sea accesible
-desde el equipo (los endpoints no tienen autenticación): `SERVER_ADDRESS=127.0.0.1
-./mvnw spring-boot:run`. Las credenciales de correo se leen de `mcp-server/secretos.properties`
-(ver la sección de correo).
+Swagger UI queda en <http://localhost:5000/swagger-ui/index.html>. Para limitar el acceso al
+equipo local, inicia el servidor con `SERVER_ADDRESS=127.0.0.1 ./mvnw spring-boot:run`.
+Las credenciales de correo se leen de `mcp-server/secretos.properties` (ver la sección de correo).
 
 Para el agent se pueden cambiar `MCP_SERVER_URL`, `OLLAMA_BASE_URL`, `OLLAMA_MODEL`,
 `CORS_ALLOWED_ORIGINS` y `SERVER_PORT`.
+
+## Autenticación
+
+- Configura dos tokens aleatorios distintos. Puedes generar cada uno con `openssl rand -hex 32`.
+  En Docker, guárdalos en el `.env` que pasas a Compose. En local, exporta ambos en las terminales
+  donde arrancas `mcp-server` y `agent`.
+- `API_AUTH_TOKEN` da acceso a la API REST académica, al chat y al diagnóstico de herramientas.
+  En Swagger UI, abre **Authorize** y pega el token en el campo `API_AUTH_TOKEN`. El chat solicita
+  el mismo token al abrirse.
+- `MCP_AUTH_TOKEN` autoriza el transporte `/mcp`. El agente lo envía al consultar las herramientas.
+  Conserva este valor en el backend.
+- Envía credenciales en `Authorization: Bearer <token>`. Una credencial ausente o inválida recibe
+  `401`. Usar el token del servicio en una ruta académica, o el académico en `/mcp`, recibe `403`.
+  Si un token queda sin configurar, su acceso está cerrado.
+- Sirve el frontend y los endpoints expuestos por HTTPS fuera de desarrollo local.
+
+```bash
+curl -H "Authorization: Bearer ${API_AUTH_TOKEN}" \
+  'http://localhost:5000/estudiantes?pagina=0&tamano=5'
+```
 
 ## Compilar y probar
 
@@ -67,8 +86,11 @@ cd agent      && ./mvnw clean verify   # no requiere servicios
 
 `McpServerApplicationTests` y `OpenApiDocumentacionTest` usan las bases configuradas, solo para
 consultar o con llamadas que se rechazan antes de escribir. Las pruebas de integración que
-escriben (`ArchivoIntegracionTest`, `ReporteIntegracionTest`, `CorreoIntegracionTest`) se omiten
+escriben (`ArchivoIntegracionTest`, `ReporteIntegracionTest`, `CorreoIntegracionTest` y
+`CatalogosIntegracionTest`) se omiten
 salvo que se activen contra bases temporales. Ninguna prueba envía correos reales.
+Para probar los catálogos, usa `CATALOGOS_IT=true ./mvnw test -Dtest=CatalogosIntegracionTest`
+con las bases temporales inicializadas con los scripts del repositorio.
 
 ## Estructura de mcp-server (`mx.ipn.mcpserver`)
 
@@ -78,12 +100,30 @@ salvo que se activen contra bases temporales. Ninguna prueba envía correos real
 | `dao` | `JpaRepository` / `MongoRepository` |
 | `dto` | Entrada (con Bean Validation) y salida |
 | `service` | Reglas de negocio, transacciones y conversiones |
-| `controller` | Endpoints REST de prueba |
+| `controller` | Endpoints REST |
 | `tool` | Las 13 tools MCP; solo delegan en los Services |
-| `config` | MCP, MongoDB y OpenAPI |
+| `config` | MCP, MongoDB, OpenAPI y autenticación |
 | `exception` | Excepciones de negocio y manejo REST |
 
-### Endpoints REST de prueba
+### Endpoints REST
+
+Los listados `GET` de las cinco entidades reciben `pagina` (desde 0) y `tamano` (1 a 100,
+20 por defecto). Devuelven `content` y metadatos en `page`.
+
+| Entidad | Listar y crear | Consultar, actualizar y eliminar |
+|---|---|---|
+| Estudiante | `GET /estudiantes`, `POST /estudiantes/registrarEstudiante` | Rutas por boleta de la tabla siguiente |
+| Profesor | `GET /profesores`, `POST /profesores` | `GET`, `PUT`, `DELETE /profesores/{numeroEmpleado}` |
+| Materia | `GET /materias`, `POST /materias` | `GET`, `PUT`, `DELETE /materias/{clave}` |
+| Grupo | `GET /grupos`, `POST /grupos` | `GET`, `PUT`, `DELETE /grupos/{claveGrupo}?periodo=AAAA-1` |
+| Programa académico | `GET /programas-academicos`, `POST /programas-academicos` | `GET`, `PUT`, `DELETE /programas-academicos/{clave}` |
+
+Las altas nuevas devuelven `201` y la URL del recurso en `Location`. En `PUT`, envía todos los
+campos del formulario de alta. El identificador debe coincidir con la URL. Para materia, indica
+`programaAcademicoId`, el ID de un programa existente. Para grupo, el periodo tiene formato
+`AAAA-1` o `AAAA-2`. Su detalle incluye las materias asignadas. Las claves de los catálogos
+admiten letras, números, guiones y guiones bajos. Los duplicados y las bajas de
+registros con dependencias devuelven `409`. Las bajas de los cuatro catálogos devuelven `204`.
 
 | Método y ruta | Tool equivalente |
 |---|---|
@@ -101,7 +141,7 @@ salvo que se activen contra bases temporales. Ninguna prueba envía correos real
 | `GET /cargaAcademica/{boleta}?periodo=` | `consultar_carga_academica` |
 | `POST /evaluaciones/registrarEvaluacion` | `registrar_evaluacion` |
 
-Estos endpoints no tienen autenticación. En Docker el puerto de `mcp-server` no se publica.
+En Docker el puerto de `mcp-server` no se publica.
 
 ### Archivos de estudiantes (no son tools MCP)
 
@@ -209,10 +249,12 @@ Streamable HTTP sin estado en `http://localhost:5000/mcp`.
 Se registran como `SyncToolSpecification` y no con `@McpTool`, porque el esquema generado
 por anotaciones marcaba como obligatorios los campos opcionales de las evaluaciones.
 
-Prueba con MCP Inspector:
+Prueba la lista de herramientas con el token del servicio:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli http://localhost:5000/mcp --transport http --method tools/list
+curl -H "Authorization: Bearer ${MCP_AUTH_TOKEN}" \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' http://localhost:5000/mcp
 ```
 
 ## Estructura de agent (`mx.ipn.agent`)

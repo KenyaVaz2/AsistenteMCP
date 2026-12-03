@@ -21,6 +21,8 @@ class McpServerApplicationTests {
 
     @Value("${local.server.port}")
     private int puerto;
+    @Value("${MCP_AUTH_TOKEN}")
+    private String token;
 
     @Value("${spring.mail.host}")
     private String servidorDeCorreo;
@@ -67,6 +69,7 @@ class McpServerApplicationTests {
     private String mcp(String metodo, String parametros) throws IOException, InterruptedException {
         HttpRequest solicitud = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + "/mcp"))
                 .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + token)
                 .header("Accept", "application/json, text/event-stream")
                 .POST(HttpRequest.BodyPublishers.ofString(
                         "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"" + metodo + "\",\"params\":" + parametros + "}"))

@@ -13,5 +13,6 @@ import java.time.Duration;
 public class McpProperties {
 
     private URI serverUrl;
+    private String token = "";
     private Duration timeout = Duration.ofSeconds(100);
 }

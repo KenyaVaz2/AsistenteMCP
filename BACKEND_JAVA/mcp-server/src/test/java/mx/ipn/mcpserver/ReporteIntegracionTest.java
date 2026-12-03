@@ -31,6 +31,8 @@ class ReporteIntegracionTest {
 
     @Value("${local.server.port}")
     private int puerto;
+    @Value("${API_AUTH_TOKEN}")
+    private String token;
     @Value("${spring.datasource.url}")
     private String urlBase;
     @Value("${spring.mongodb.port}")
@@ -109,6 +111,7 @@ class ReporteIntegracionTest {
 
     private HttpResponse<byte[]> enviar(String metodo, String ruta) throws IOException, InterruptedException {
         HttpRequest solicitud = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
+                .header("Authorization", "Bearer " + token)
                 .method(metodo, HttpRequest.BodyPublishers.noBody())
                 .build();
         return cliente.send(solicitud, HttpResponse.BodyHandlers.ofByteArray());

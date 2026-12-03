@@ -33,6 +33,10 @@ class CorreoIntegracionTest {
 
     @Value("${local.server.port}")
     private int puerto;
+    @Value("${API_AUTH_TOKEN}")
+    private String tokenApi;
+    @Value("${MCP_AUTH_TOKEN}")
+    private String tokenMcp;
     @Value("${spring.datasource.url}")
     private String urlBase;
 
@@ -94,6 +98,7 @@ class CorreoIntegracionTest {
 
     private HttpResponse<String> enviar(String metodo, String ruta, String json) throws IOException, InterruptedException {
         HttpRequest solicitud = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
+                .header("Authorization", "Bearer " + (ruta.equals("/mcp") ? tokenMcp : tokenApi))
                 .header("Content-Type", "application/json")
                 .header("Accept", "application/json, text/event-stream")
                 .method(metodo, json == null ? HttpRequest.BodyPublishers.noBody()

@@ -72,7 +72,7 @@ Notas:
   bloque `deploy` del servicio `ollama`.
 - **No uses `docker compose down -v`**: borra las bases de datos.
 
-### Swagger UI y correo
+### Swagger UI, acceso y correo
 
 En Docker el puerto del `mcp-server` no se publica. Para usar Swagger se ejecuta en local, con
 MySQL y MongoDB encendidos:
@@ -81,6 +81,12 @@ MySQL y MongoDB encendidos:
 cd BACKEND_JAVA/mcp-server
 SERVER_ADDRESS=127.0.0.1 ./mvnw spring-boot:run   # http://localhost:5000/swagger-ui/index.html
 ```
+
+Configura `API_AUTH_TOKEN` para el chat y las llamadas REST, y `MCP_AUTH_TOKEN` para la
+conexión entre el agente y el servidor MCP. En Swagger UI abre **Authorize** e introduce el valor
+de `API_AUTH_TOKEN`.
+Consulta [la configuración de autenticación](BACKEND_JAVA/README.md#autenticación) para el arranque
+local y con Docker.
 
 Para enviar correos, crear `BACKEND_JAVA/mcp-server/secretos.properties` (**no se sube a Git**)
 con `GMAIL_USER` y `GMAIL_APP_PASSWORD` (contraseña de aplicación de Google).
@@ -115,27 +121,26 @@ Actualizado el 2 de diciembre de 2026, con base en los requisitos del Segundo Av
 - [x] Correo con SMTP de Gmail: envío del expediente adjunto y bienvenida al registrar por REST
 - [x] Scripts de creación y datos de prueba para MySQL y MongoDB; acentos corregidos
 - [x] Ejecución con Docker Compose
-- [x] 129 pruebas automáticas aprobadas (100 de `mcp-server`, incluidas las de integración sobre
-  bases temporales, y 29 de `agent`)
+- [x] 135 pruebas automáticas aprobadas (105 de `mcp-server`, incluidas las de integración sobre
+  bases temporales, y 30 de `agent`)
 - [x] Código en GitHub
 
 ### Cobertura actual de la API REST
 
 | Entidad | Consultar | Crear | Actualizar | Eliminar |
 |---|:---:|:---:|:---:|:---:|
-| Estudiante | ✅ por boleta | ✅ | ✅ | ✅ |
+| Estudiante | ✅ listado y por boleta | ✅ | ✅ | ✅ |
 | Archivo | ✅ por estudiante | ✅ | ❌ | ✅ |
 | Evaluaciones (MongoDB) | ✅ | ✅ | ❌ | ❌ |
-| Profesor | ✅ por número de empleado | ❌ | ❌ | ❌ |
-| Materia | ✅ por clave | ❌ | ❌ | ❌ |
-| Grupo | ✅ por clave | ❌ | ❌ | ❌ |
+| Profesor | ✅ listado y por número de empleado | ✅ | ✅ | ✅ |
+| Materia | ✅ listado y por clave | ✅ | ✅ | ✅ |
+| Grupo | ✅ listado y por clave y periodo | ✅ | ✅ | ✅ |
 | Horario | ✅ por estudiante | ❌ | ❌ | ❌ |
-| Programa académico | ❌ | ❌ | ❌ | ❌ |
+| Programa académico | ✅ listado y por clave | ✅ | ✅ | ✅ |
 | Salón | ❌ | ❌ | ❌ | ❌ |
 | Inscripción | ❌ | ❌ | ❌ | ❌ |
 
-También hay consultas de expediente, historial y carga académica. No hay
-endpoints para listar todos los registros de una entidad.
+También hay consultas de expediente, historial y carga académica.
 
 ## Lo que falta
 
@@ -149,9 +154,8 @@ endpoints para listar todos los registros de una entidad.
 
 ### 2. API REST
 
-- [ ] Completar la lógica de negocio de al menos 5 entidades. Propuesta:
-  Estudiante, Profesor, Materia, Grupo y Programa académico
-- [ ] Proteger los endpoints: hoy **no tienen autenticación**
+- [x] Completar la lógica de negocio de Estudiante, Profesor, Materia, Grupo y Programa académico
+- [x] Proteger los endpoints con autenticación Bearer
 
 ### 3. Despliegue
 

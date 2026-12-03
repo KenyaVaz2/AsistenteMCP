@@ -42,12 +42,30 @@ class OpenApiDocumentacionTest {
 
         assertThat(operaciones(paths)).containsExactlyInAnyOrder(
                 "GET /estudiantes/{boleta}",
+                "GET /estudiantes",
                 "POST /estudiantes/registrarEstudiante",
                 "PATCH /estudiantes/actualizarEstudiante/{boleta}",
                 "DELETE /estudiantes/eliminarEstudiante/{boleta}",
                 "GET /profesores/{numeroEmpleado}",
+                "GET /profesores",
+                "POST /profesores",
+                "PUT /profesores/{numeroEmpleado}",
+                "DELETE /profesores/{numeroEmpleado}",
                 "GET /materias/{clave}",
+                "GET /materias",
+                "POST /materias",
+                "PUT /materias/{clave}",
+                "DELETE /materias/{clave}",
                 "GET /grupos/{claveGrupo}",
+                "GET /grupos",
+                "POST /grupos",
+                "PUT /grupos/{claveGrupo}",
+                "DELETE /grupos/{claveGrupo}",
+                "GET /programas-academicos/{clave}",
+                "GET /programas-academicos",
+                "POST /programas-academicos",
+                "PUT /programas-academicos/{clave}",
+                "DELETE /programas-academicos/{clave}",
                 "GET /horarios/{boleta}",
                 "GET /cargaAcademica/{boleta}",
                 "GET /historial/{estudianteId}",
@@ -62,6 +80,14 @@ class OpenApiDocumentacionTest {
                 "POST /estudiantes/{boleta}/reporte/guardar",
                 "POST /estudiantes/{boleta}/enviarExpediente");
         assertThat(paths.propertyNames()).doesNotContain("/mcp");
+    }
+
+    @Test
+    void documentaLaAutenticacionBearer() throws Exception {
+        JsonNode documento = documentacion();
+        assertThat(documento.at("/components/securitySchemes/API_AUTH_TOKEN/scheme").asString()).isEqualTo("bearer");
+        assertThat(documento.at("/security/0/API_AUTH_TOKEN").isArray()).isTrue();
+        assertThat(documento.at("/paths/~1estudiantes/get/responses/401").isObject()).isTrue();
     }
 
     @Test

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import Markdown from 'react-markdown'
-import { CircleAlert, Clock3, Ellipsis, GraduationCap, Plus, RotateCcw, Send, Sparkles, UserRound, X } from 'lucide-react'
+import { CircleAlert, Clock3, Ellipsis, GraduationCap, LogOut, Plus, RotateCcw, Send, Sparkles, UserRound, X } from 'lucide-react'
 import type { Message } from '../types'
 
 interface ChatProps {
@@ -11,11 +11,12 @@ interface ChatProps {
   onDraft: (value: string) => void
   onSend: (text: string) => void
   onReset: () => void
+  onLogout: () => void
   inputRef: RefObject<HTMLTextAreaElement | null>
 }
 const time = (date: Date) => date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
 
-export function Chat({ messages, pending, draft, onDraft, onSend, onReset, inputRef }: ChatProps) {
+export function Chat({ messages, pending, draft, onDraft, onSend, onReset, onLogout, inputRef }: ChatProps) {
   const bottom = useRef<HTMLDivElement>(null)
   const [infoOpen, setInfoOpen] = useState(false)
   useEffect(() => { bottom.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'end' }) }, [messages, pending])
@@ -29,6 +30,7 @@ export function Chat({ messages, pending, draft, onDraft, onSend, onReset, input
       <span className="chat-emblem"><GraduationCap size={28} /></span>
       <div className="chat-heading"><h2 id="chat-title">Chat</h2><p><span>Modelo: Qwen3:8b</span><span>MCP Tools: 13</span></p></div>
       <button className="new-chat secondary-button" onClick={onReset}><Plus size={15} /><span>Nueva conversación</span></button>
+      <button className="icon-button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={onLogout}><LogOut size={19} /></button>
       <div className="chat-menu"><button className="icon-button" aria-label="Información de la conversación" aria-expanded={infoOpen} onClick={() => setInfoOpen(!infoOpen)}><Ellipsis size={21} /></button>
         {infoOpen && <div className="info-popover"><button className="close-info" onClick={() => setInfoOpen(false)} aria-label="Cerrar información"><X size={15} /></button><strong>Sobre esta conversación</strong><p>El historial es local y se limpia al recargar. Cada solicitud se envía de forma independiente: incluye los datos necesarios en cada mensaje.</p><p>El agente puede consultar y modificar datos según tu solicitud.</p></div>}
       </div>

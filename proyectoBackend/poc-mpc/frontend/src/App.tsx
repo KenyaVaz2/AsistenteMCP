@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { LayoutGrid, Menu, X } from 'lucide-react'
+import { AccesoChat } from './components/AccesoChat'
 import { Sidebar } from './components/Sidebar'
 import { Chat } from './components/Chat'
 import { ToolsPanel } from './components/ToolsPanel'
 import { Examples } from './components/Examples'
-import { sendMessage } from './lib/api'
+import { AccesoDenegado, sendMessage } from './lib/api'
 import type { Message } from './types'
 
 export default function App() {
+  const [token, setToken] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
@@ -37,9 +39,15 @@ export default function App() {
     setDraft('')
     window.setTimeout(() => inputRef.current?.focus(), 0)
   }
+  function cerrarAcceso() {
+    reset()
+    setDrawer(null)
+    setToken(null)
+  }
+
   async function submit(text: string) {
     const trimmed = text.trim()
-    if (!trimmed || request.current) return
+    if (!trimmed || !token || request.current) return
     const controller = new AbortController()
     request.current = controller
     setMessages(previous => [...previous, { id: crypto.randomUUID(), role: 'user', content: trimmed, time: new Date() }])
@@ -47,12 +55,16 @@ export default function App() {
     setPending(true)
     const started = performance.now()
     try {
-      const result = await sendMessage(trimmed, controller.signal)
+      const result = await sendMessage(trimmed, token, controller.signal)
       const duration = performance.now() - started
       if (request.current !== controller) return
       setMessages(previous => [...previous, { id: crypto.randomUUID(), role: 'assistant', content: result.response, toolUsed: result.toolUsed, duration, time: new Date() }])
     } catch (error) {
       if (controller.signal.aborted || request.current !== controller) return
+      if (error instanceof AccesoDenegado) {
+        cerrarAcceso()
+        return
+      }
       const content = error instanceof TypeError ? 'No pudimos conectar con el agente. Revisa la conexión y la disponibilidad del servicio antes de reintentar.' : error instanceof Error ? error.message : 'Ocurrió un error al enviar la solicitud.'
       setMessages(previous => [...previous, { id: crypto.randomUUID(), role: 'error', content, retryMessage: trimmed, time: new Date() }])
     } finally {
@@ -64,6 +76,8 @@ export default function App() {
     }
   }
 
+  if (!token) return <AccesoChat onAcceso={setToken} />
+
   return <div className="app-layout">
     <div className="desktop-sidebar"><Sidebar onNavigate={() => inputRef.current?.focus()} /></div>
     <main className="workspace">
@@ -71,7 +85,7 @@ export default function App() {
       <div className="workspace-grid">
         <header className="hero"><div className="eyebrow">AGENTE IA <span>·</span> MCP</div><h1>Tu asistente <span>académico,</span><br className="hero-break" /> potenciado por IA.</h1></header>
 
-        <Chat messages={messages} pending={pending} draft={draft} onDraft={setDraft} onSend={submit} onReset={reset} inputRef={inputRef} />
+        <Chat messages={messages} pending={pending} draft={draft} onDraft={setDraft} onSend={submit} onReset={reset} onLogout={cerrarAcceso} inputRef={inputRef} />
         <aside className="right-panel" aria-label="Herramientas y ejemplos"><ToolsPanel /><Examples onSelect={chooseExample} disabled={pending} /></aside>
       </div>
     </main>

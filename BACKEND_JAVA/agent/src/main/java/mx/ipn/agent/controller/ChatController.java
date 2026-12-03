@@ -18,6 +18,11 @@ public class ChatController {
 
     private final ChatService chatService;
 
+    @GetMapping("/acceso")
+    public ResponseEntity<Void> comprobarAcceso() {
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ChatResponse> chat(
             @Valid

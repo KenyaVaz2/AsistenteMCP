@@ -36,6 +36,8 @@ class ArchivoIntegracionTest {
 
     @Value("${local.server.port}")
     private int puerto;
+    @Value("${API_AUTH_TOKEN}")
+    private String token;
     @Value("${spring.datasource.url}")
     private String urlBase;
 
@@ -225,7 +227,10 @@ class ArchivoIntegracionTest {
     }
 
     private HttpResponse<byte[]> enviar(HttpRequest solicitud) throws Exception {
-        return cliente.send(solicitud, HttpResponse.BodyHandlers.ofByteArray());
+        HttpRequest autorizada = HttpRequest.newBuilder(solicitud, (nombre, valor) -> true)
+                .header("Authorization", "Bearer " + token)
+                .build();
+        return cliente.send(autorizada, HttpResponse.BodyHandlers.ofByteArray());
     }
 
     private JsonNode json(HttpResponse<byte[]> respuesta) throws Exception {

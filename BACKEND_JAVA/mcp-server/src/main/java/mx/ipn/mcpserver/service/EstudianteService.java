@@ -7,12 +7,15 @@ import mx.ipn.mcpserver.dao.InscripcionDAO;
 import mx.ipn.mcpserver.dao.ProgramaAcademicoDAO;
 import mx.ipn.mcpserver.dto.ActualizarEstudianteDTO;
 import mx.ipn.mcpserver.dto.EstudianteDTO;
+import mx.ipn.mcpserver.dto.Patrones;
 import mx.ipn.mcpserver.dto.RegistrarEstudianteDTO;
 import mx.ipn.mcpserver.entity.Estudiante;
 import mx.ipn.mcpserver.entity.ProgramaAcademico;
 import mx.ipn.mcpserver.exception.*;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,6 +37,11 @@ public class EstudianteService {
     private final ValidadorDTO validador;
 
     @Transactional(readOnly = true)
+    public Page<EstudianteDTO> listar(Pageable pageable) {
+        return estudianteDAO.listar(pageable);
+    }
+
+    @Transactional(readOnly = true)
     public EstudianteDTO findByBoleta(String boleta){
         Optional<Estudiante> respuesta = estudianteDAO.findByBoleta(boleta);
 
@@ -48,11 +56,11 @@ public class EstudianteService {
     public EstudianteDTO registrarEstudiante(RegistrarEstudianteDTO dto){
 
         RegistrarEstudianteDTO datos = new RegistrarEstudianteDTO(
-                limpiar(dto.getNombre()),
-                limpiar(dto.getBoleta()),
-                limpiar(dto.getCorreo()),
-                limpiar(dto.getTelefono()),
-                limpiar(dto.getProgramaAcademico()));
+                Patrones.limpiar(dto.getNombre()),
+                Patrones.limpiar(dto.getBoleta()),
+                Patrones.limpiar(dto.getCorreo()),
+                Patrones.limpiar(dto.getTelefono()),
+                Patrones.limpiar(dto.getProgramaAcademico()));
         validador.validar(datos, ORDEN_CAMPOS);
 
         //Buscar el programa academico
@@ -90,10 +98,10 @@ public class EstudianteService {
         String boletaBuscada = validarBoleta(boleta);
 
         ActualizarEstudianteDTO datos = new ActualizarEstudianteDTO(
-                limpiar(dto.getNombre()),
-                limpiar(dto.getCorreo()),
-                limpiar(dto.getTelefono()),
-                limpiar(dto.getProgramaAcademico()));
+                Patrones.limpiar(dto.getNombre()),
+                Patrones.limpiar(dto.getCorreo()),
+                Patrones.limpiar(dto.getTelefono()),
+                Patrones.limpiar(dto.getProgramaAcademico()));
         validador.validar(datos, ORDEN_CAMPOS);
 
         if(datos.getNombre() == null && datos.getCorreo() == null
@@ -192,14 +200,6 @@ public class EstudianteService {
             throw new BadRequestException("El dato boleta contiene caracteres de control no válidos.");
         }
         return boleta.strip();
-    }
-
-    //Quita espacios sobrantes; si hay caracteres de control se deja igual para que la validacion lo rechace
-    private String limpiar(String valor){
-        if(valor == null || CARACTER_DE_CONTROL.matcher(valor).find()){
-            return valor;
-        }
-        return valor.strip();
     }
 
     private EstudianteDTO convertirADTO(Estudiante estudiante){

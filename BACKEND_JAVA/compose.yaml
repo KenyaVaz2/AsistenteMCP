@@ -125,6 +125,8 @@ services:
       MONGO_USER: ${MONGO_USER}
       MONGO_PASSWORD: ${MONGO_PASSWORD}
       JPA_SHOW_SQL: "false"
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
 
     depends_on:
       mysql:
@@ -144,6 +146,8 @@ services:
     environment:
       SERVER_PORT: "5000"
       MCP_SERVER_URL: http://mcp-server:5000/mcp
+      API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
 

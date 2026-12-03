@@ -12,9 +12,12 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import mx.ipn.mcpserver.dto.ActualizarEstudianteDTO;
 import mx.ipn.mcpserver.dto.EstudianteDTO;
+import mx.ipn.mcpserver.dto.PaginaConsulta;
 import mx.ipn.mcpserver.dto.RegistrarEstudianteDTO;
 import mx.ipn.mcpserver.service.CorreoService;
 import mx.ipn.mcpserver.service.EstudianteService;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.web.PagedModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +33,12 @@ public class EstudianteController {
 
     private final EstudianteService estudianteService;
     private final CorreoService correoService;
+
+    @Operation(summary = "Listar estudiantes")
+    @GetMapping
+    public PagedModel<EstudianteDTO> listar(@ParameterObject @Valid @ModelAttribute PaginaConsulta pagina) {
+        return new PagedModel<>(estudianteService.listar(pagina.pageable()));
+    }
 
     @Operation(summary = "Consultar un estudiante por boleta",
             description = "Devuelve los datos del estudiante y el nombre de su programa académico.")

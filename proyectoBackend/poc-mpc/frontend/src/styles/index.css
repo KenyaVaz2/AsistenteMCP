@@ -309,6 +309,42 @@ svg {
   min-height:59px
 }
 
+.access-screen {
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:24px
+}
+
+.access-form {
+  width:min(100%,380px);
+  display:grid;
+  gap:12px;
+  padding:24px
+}
+
+.access-form h1 {
+  margin-bottom:6px;
+  font-size:1.4rem
+}
+
+.access-form input, .access-form button {
+  min-height:42px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px 12px;
+  color:inherit;
+  background:#0c1118
+}
+
+.access-form button {
+  background:#1557bd
+}
+
+.access-form [role="alert"] {
+  color:#ffacac
+}
+
 .command-bar {
   display:flex;
   gap:14px;

@@ -9,6 +9,13 @@ public final class Patrones {
     /** Sin caracteres de control. */
     public static final String SIN_CONTROL = "\\P{Cc}*";
 
+    public static final String PERIODO = "[0-9]{4}-[12]";
+    public static final String CLAVE = "[\\p{L}\\p{N}_-]+";
+
+    public static String limpiar(String valor) {
+        return valor == null || valor.codePoints().anyMatch(Character::isISOControl) ? valor : valor.strip();
+    }
+
     private Patrones() {
     }
 }

@@ -23,4 +23,6 @@ public class MateriaDTO {
     private int semestre;
     @Schema(description = "Nombre del programa académico al que pertenece")
     private String programaAcademico;
+    @Schema(description = "ID del programa académico")
+    private Integer programaAcademicoId;
 }

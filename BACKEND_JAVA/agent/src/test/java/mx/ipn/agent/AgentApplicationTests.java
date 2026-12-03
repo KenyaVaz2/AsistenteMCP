@@ -1,14 +1,55 @@
 package mx.ipn.agent;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
 //El contexto arranca aunque Ollama y el MCP Server esten apagados
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "API_AUTH_TOKEN=token-academico-de-prueba")
 class AgentApplicationTests {
 
+    @Value("${local.server.port}")
+    private int puerto;
+
     @Test
-    void contextLoads() {
+    void protegeChatYDiagnosticoYAdmiteElTokenAcademico() throws Exception {
+        try (HttpClient cliente = HttpClient.newHttpClient()) {
+            HttpRequest chat = solicitud("/chat").header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"message\":\"hola\"}")).build();
+            HttpRequest diagnostico = solicitud("/test/mcp/tools").GET().build();
+            HttpRequest acceso = solicitud("/chat/acceso")
+                    .header("Authorization", "Bearer token-academico-de-prueba").GET().build();
+            assertThat(cliente.send(chat, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(401);
+            assertThat(cliente.send(diagnostico, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(401);
+            assertThat(cliente.send(acceso, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(204);
+        }
+    }
+
+    @Test
+    void permiteAuthorizationDesdeVite() throws Exception {
+        HttpRequest preflight = solicitud("/chat")
+                .header("Origin", "http://localhost:5173")
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "content-type, authorization")
+                .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build();
+        try (HttpClient cliente = HttpClient.newHttpClient()) {
+            HttpResponse<Void> respuesta = cliente.send(preflight, HttpResponse.BodyHandlers.discarding());
+            assertThat(respuesta.statusCode()).isEqualTo(200);
+            assertThat(respuesta.headers().firstValue("Access-Control-Allow-Headers"))
+                    .hasValueSatisfying(valor -> assertThat(valor).containsIgnoringCase("authorization"));
+        }
+    }
+
+    private HttpRequest.Builder solicitud(String ruta) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta));
     }
 
 }

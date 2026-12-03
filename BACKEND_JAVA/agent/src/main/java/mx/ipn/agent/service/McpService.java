@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
+import java.net.http.HttpRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -78,10 +79,15 @@ public class McpService {
 
     private synchronized McpSyncClient obtenerCliente() {
         if (cliente == null) {
+            String token = propiedades.getToken().strip();
+            if (token.isEmpty()) {
+                throw new IllegalStateException("Falta configurar MCP_AUTH_TOKEN.");
+            }
             URI url = propiedades.getServerUrl();
             HttpClientStreamableHttpTransport transporte = HttpClientStreamableHttpTransport
                     .builder(url.getScheme() + "://" + url.getRawAuthority())
                     .endpoint(url.getRawPath())
+                    .requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + token))
                     //conserva los null de los argumentos y de los esquemas
                     .jsonMapper(new JacksonMcpJsonMapper(JsonMapper.builder().build()))
                     .build();
