@@ -117,7 +117,8 @@ cd ../mcp-server && ./mvnw clean verify  # requiere las bases del perfil activo
 
 Actualizado el 3 de diciembre de 2026, con base en los requisitos del Segundo Avance.
 
-**Siguiente paso: integrar `integracion-cloud` en `main` y preparar el despliegue.**
+**Siguiente paso: integrar `integracion-cloud` en `main` y desplegar el `mcp-server` en Azure
+(procedimiento ya preparado).**
 
 ### Lo que ya está
 
