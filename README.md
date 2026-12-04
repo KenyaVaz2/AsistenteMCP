@@ -9,19 +9,28 @@ tools MCP, con backend en Java y Spring Boot.
 ```text
 Frontend React (8080) ──/api/──> agent (5062→5000) ──> Ollama qwen3:8b (11434)
                                      │
-                                     └─MCP /mcp──> mcp-server (5000) ──> MySQL / MongoDB
+                                     └─MCP /mcp──> mcp-server (5000) ──> MySQL y MongoDB (local) o YugabyteDB y Atlas (cloud)
 ```
 
 | Parte | Función |
 |---|---|
 | `agent` | Recibe el chat (`POST /chat`), pide la decisión al modelo y ejecuta la tool |
 | `mcp-server` | Expone las 13 tools MCP y los endpoints REST (incluidos archivos, expediente PDF y correo); accede a las bases de datos |
-| MySQL | Datos relacionales |
-| MongoDB | Historial académico y evaluaciones |
+| MySQL / YugabyteDB Aeon | Datos relacionales (perfil `local` / `cloud`) |
+| MongoDB / MongoDB Atlas | Historial académico y evaluaciones (perfil `local` / `cloud`) |
 | Frontend | Interfaz del chat |
 
-**Tecnologías:** Java 21, Spring Boot 4.2.0, Spring AI (servidor MCP), SDK MCP,
-Spring Data JPA y MongoDB, Springdoc (Swagger UI), OpenPDF, Spring Mail, React 19, Vite, MySQL 8.0, MongoDB 8.2, Ollama y Docker.
+**Tecnologías:** Java 21, Spring Boot 4.2.0, Spring AI 2.1.0 (servidor MCP), Spring Data JPA y
+MongoDB, springdoc 3.1.1 (Swagger UI), OpenPDF 2.0.3, Spring Mail con Gmail SMTP, React 19,
+Vite 7, YugabyteDB Aeon, MySQL 8.0, MongoDB 8.2 y Atlas 8.0, Ollama y Docker.
+
+Detalle en [BACKEND_JAVA/README.md](BACKEND_JAVA/README.md): las
+[13 tools MCP](BACKEND_JAVA/README.md#las-13-tools-mcp),
+[API REST y Swagger](BACKEND_JAVA/README.md#api-rest-y-swagger),
+[perfiles, variables y certificados](BACKEND_JAVA/README.md#perfiles-de-configuración),
+[migraciones](BACKEND_JAVA/README.md#bases-de-datos-en-la-nube),
+[resultados de pruebas](BACKEND_JAVA/README.md#pruebas-y-resultados) y
+[limitaciones](BACKEND_JAVA/README.md#limitaciones-conocidas).
 
 ## Estructura
 
@@ -38,27 +47,27 @@ Detalles del backend: [BACKEND_JAVA/README.md](BACKEND_JAVA/README.md).
 
 ## Cómo ejecutarlo
 
-Requisitos: Git y Docker con Docker Compose. Para desarrollar, además, JDK 21 y
-Node.js 22.12 o posterior.
+Requisitos: Git y Docker con Docker Compose. Para desarrollar, además, JDK 21 y Node.js 22.12 o
+posterior. Por defecto se usan las bases locales (perfil `local`); para YugabyteDB y MongoDB Atlas
+(perfil `cloud`) ver [BACKEND_JAVA/README.md](BACKEND_JAVA/README.md#perfiles-de-configuración).
+En una instalación local nueva hay que crear la tabla `archivos` con
+`BACKEND_JAVA/scripts/crear_tabla_archivos.sql`.
 
 ```bash
 git clone https://github.com/KenyaVaz2/AsistenteMCP.git
 cd AsistenteMCP
 
-# 1. Crear el archivo de variables y llenar sus valores
+# 1. Crear los archivos de variables y llenar sus valores
 cp proyectoBackend/poc-mpc/.env.example proyectoBackend/poc-mpc/.env
+cp BACKEND_JAVA/mcp-server/secretos.properties.example BACKEND_JAVA/mcp-server/secretos.properties
 
 # 2. Levantar todo
 cd BACKEND_JAVA
-docker compose --env-file ../proyectoBackend/poc-mpc/.env up -d --build
+docker compose --env-file ../proyectoBackend/poc-mpc/.env \
+  --env-file mcp-server/secretos.properties up -d --build
 
 # 3. Descargar el modelo (solo la primera vez)
 docker exec mcp-ollama ollama pull qwen3:8b
-
-# 4. Crear la tabla de archivos (solo la primera vez)
-set -a; . ../proyectoBackend/poc-mpc/.env; set +a
-docker exec -i -e MYSQL_PWD="$MYSQL_PASSWORD" mcp-mysql mysql \
-  -u "$MYSQL_USER" "$MYSQL_DATABASE" < scripts/crear_tabla_archivos.sql
 ```
 
 - Frontend: <http://localhost:8080>
@@ -67,7 +76,7 @@ docker exec -i -e MYSQL_PWD="$MYSQL_PASSWORD" mcp-mysql mysql \
 
 Notas:
 
-- El archivo `.env` **no se sube a Git**.
+- Los archivos `.env` y `secretos.properties` **no se suben a Git**.
 - `compose.yaml` pide una GPU NVIDIA para Ollama. Sin ella, quita localmente el
   bloque `deploy` del servicio `ollama`.
 - **No uses `docker compose down -v`**: borra las bases de datos.
@@ -75,7 +84,7 @@ Notas:
 ### Swagger UI y correo
 
 En Docker el puerto del `mcp-server` no se publica. Para usar Swagger se ejecuta en local, con
-MySQL y MongoDB encendidos:
+las bases del perfil activo disponibles:
 
 ```bash
 cd BACKEND_JAVA/mcp-server
@@ -91,21 +100,21 @@ Desde `BACKEND_JAVA`:
 
 ```bash
 cd agent && ./mvnw clean verify          # no requiere servicios
-cd ../mcp-server && ./mvnw clean verify  # requiere MySQL y MongoDB encendidos
+cd ../mcp-server && ./mvnw clean verify  # requiere las bases del perfil activo
 ```
 
 ---
 
 ## Estado del proyecto
 
-Actualizado el 2 de diciembre de 2026, con base en los requisitos del Segundo Avance.
+Actualizado el 3 de diciembre de 2026, con base en los requisitos del Segundo Avance.
 
-**Siguiente paso: migrar la base de datos relacional a YugabyteDB.**
+**Siguiente paso: pruebas de escritura controladas en la nube (pendientes de autorización).**
 
 ### Lo que ya está
 
 - [x] Backend en Spring Boot separado por capas (controller, service, dao, dto, entity)
-- [x] Más de 5 entidades en MySQL (10 tablas)
+- [x] Más de 5 entidades en la base relacional
 - [x] 13 tools MCP
 - [x] Chat con el contrato `POST /chat`, probado desde el navegador
 - [x] Endpoints REST en `mcp-server`, documentados con Swagger UI
@@ -117,6 +126,10 @@ Actualizado el 2 de diciembre de 2026, con base en los requisitos del Segundo Av
 - [x] Ejecución con Docker Compose
 - [x] 129 pruebas automáticas aprobadas (100 de `mcp-server`, incluidas las de integración sobre
   bases temporales, y 29 de `agent`)
+- [x] Migración a YugabyteDB (201,409 registros) y a MongoDB Atlas (179,702 documentos),
+  verificadas y con referencias correctas
+- [x] Perfil `cloud` probado contra la nube en solo lectura: 26/26 con Java, 26/26 en Docker y
+  11/11 operaciones GET en Swagger UI
 - [x] Código en GitHub
 
 ### Cobertura actual de la API REST
@@ -139,13 +152,12 @@ endpoints para listar todos los registros de una entidad.
 
 ## Lo que falta
 
-### 1. Base de datos en la nube: YugabyteDB (siguiente)
+### 1. Escritura en la nube
 
-- [ ] Crear la instancia de YugabyteDB
-- [ ] Adaptar `init.sql`, `seed.sql` y `crear_tabla_archivos.sql` de MySQL a PostgreSQL
-- [ ] Cambiar el driver y la configuración del `mcp-server`
-- [ ] Cargar los datos de prueba
-- [ ] Decidir qué hacer con MongoDB: alojarlo en la nube o pasar sus datos a PostgreSQL
+- [x] Instancia de YugabyteDB, migración y perfiles `local` y `cloud`
+- [x] Conexión y consultas contra YugabyteDB y Atlas (solo lectura)
+- [ ] Habilitar los permisos mínimos de escritura
+- [ ] Probar altas, cambios, bajas, las 4 tools de escritura, archivos y correo desde `cloud`
 
 ### 2. API REST
 
@@ -155,10 +167,11 @@ endpoints para listar todos los registros de una entidad.
 
 ### 3. Despliegue
 
-- [ ] Publicar el backend en Render, Azure, Fly.io o similar
-- [ ] Configurar ahí las credenciales de correo como variables de entorno
-- [ ] Definir cómo funcionará Ollama: es probable que `qwen3:8b` no quepa en un
-  plan gratuito
+Decidido: publicar **solo el `mcp-server`** en Microsoft Azure App Service F1 con Java 21 y Gmail
+SMTP. El frontend, el `agent` y Ollama no se publican. **Todavía no se ha desplegado.**
+
+- [ ] Crear la aplicación y configurar variables y certificado
+- [ ] Permitir las IP de salida de Azure en YugabyteDB y Atlas
 - [ ] Obtener la URL pública y probarla
 
 ### 4. Pruebas por completar
