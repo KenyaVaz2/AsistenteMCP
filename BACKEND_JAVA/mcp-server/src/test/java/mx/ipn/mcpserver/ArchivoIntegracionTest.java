@@ -18,14 +18,13 @@ import java.util.Arrays;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * Prueba de integracion de los endpoints de archivos contra un MySQL TEMPORAL. ESCRIBE en la base.
+ * Prueba de integracion de los endpoints de archivos contra un YugabyteDB TEMPORAL. ESCRIBE en la base.
  *
- * Solo se ejecuta si ARCHIVOS_IT=true y la base apunta a un MySQL temporal (nunca al puerto 3307,
- * que es el de la base real). Necesita en la base temporal el esquema de init.sql, la tabla archivos
- * (scripts/crear_tabla_archivos.sql), el programa TST y los estudiantes T0001, T0002 y T0003.
+ * Solo se ejecuta si ARCHIVOS_IT=true y la base apunta a un YugabyteDB temporal en 127.0.0.1:15433
+ * (nunca a la nube). Necesita en la base temporal el esquema y los datos de scripts/yugabyte,
+ * el programa TST y los estudiantes T0001, T0002 y T0003.
  * Ver README.md, seccion "Archivos de estudiantes".
  */
 @EnabledIfEnvironmentVariable(named = "ARCHIVOS_IT", matches = "true")
@@ -33,6 +32,9 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 class ArchivoIntegracionTest {
 
     private static final long DIEZ_MB = 10L * 1024 * 1024;
+
+    //YugabyteDB temporal (perfil cloud) o MySQL temporal (perfil local); nunca los puertos reales
+    private static final String BASE_TEMPORAL = "//127\\.0\\.0\\.1:(15433|13307)/";
 
     @Value("${local.server.port}")
     private int puerto;
@@ -44,8 +46,7 @@ class ArchivoIntegracionTest {
 
     @BeforeEach
     void noEscribirEnLaBaseReal() {
-        assumeFalse(urlBase.contains(":3307/"), "Esta prueba escribe datos: no se ejecuta contra la base real (puerto 3307)");
-        assertThat(urlBase).as("la prueba solo debe usar el MySQL temporal").contains(":3317/");
+        assertThat(urlBase).as("la prueba solo debe usar una base temporal").containsPattern(BASE_TEMPORAL);
     }
 
     @Test
