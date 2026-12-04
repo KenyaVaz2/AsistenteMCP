@@ -25,7 +25,7 @@ public class ExpedienteController {
     private final ExpedienteService expedienteService;
 
     @Operation(summary = "Consultar el expediente de un estudiante",
-            description = "Combina los datos del estudiante (MySQL) con su historial (MongoDB). El historial se omite si aún no existe.")
+            description = "Combina los datos del estudiante (base de datos relacional) con su historial (base de datos documental). El historial se omite si aún no existe.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Expediente del estudiante",
                     content = @Content(schema = @Schema(implementation = ExpedienteDTO.class))),
