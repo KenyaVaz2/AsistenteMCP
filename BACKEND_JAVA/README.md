@@ -528,7 +528,7 @@ Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
 
 ## Actividades pendientes
 
-- [ ] Integrar la rama `integracion-cloud` en `main`
+- [x] Integrar la rama `integracion-cloud` en `main`
 - [x] Pruebas de escritura controladas en la nube y envío de correo ([resultados](PLAN_ETAPA_D.md))
 - [ ] Volver a conceder los permisos de escritura de YugabyteDB al desplegar (en Atlas el rol
   `insertar_evaluaciones` se conserva)
