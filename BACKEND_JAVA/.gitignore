@@ -1,8 +1,19 @@
 # Respaldos de bases de datos (contienen datos reales)
 respaldo_*.sql
+# Datos exportados para YugabyteDB (se entregan en Moodle, no en GitHub)
+scripts/yugabyte/seed_yugabyte.sql
+__pycache__/
+
+# Respaldos de MongoDB (contienen datos reales; se guardan fuera del repositorio)
+*.bson
+respaldos_mongodb/
+
+# Certificado del cluster (cada quien descarga el suyo)
+root.crt
 
 # Credenciales y temporales
 .env
+*.env
 secretos.properties
 *.log
 *.tar.gz
