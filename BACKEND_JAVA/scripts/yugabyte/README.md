@@ -15,6 +15,9 @@ El 2026-12-03 se comprobó en solo lectura que las referencias de MongoDB Atlas 
 | `verificar_yugabyte.sql` | 158 revisiones; solo lee las tablas | Sí |
 | `crear_mcp_user.sql` | Usuario de la aplicación, solo lectura (sin contraseña) | Sí |
 | `permisos_escritura_mcp_user.sql` | Permisos de escritura de ese usuario | Sí |
+| `retirar_permisos_escritura_mcp_user.sql` | Vuelve a dejarlo en solo lectura | Sí |
+| `ver_permisos_mcp_user.sql` | Muestra sus permisos por tabla | Sí |
+| `administrar.py` | Ejecuta un `.sql` como administrador sin mostrar la contraseña | Sí |
 | `generar_seed.py` | Regenera los tres anteriores a partir de MySQL (solo lectura) | Sí |
 | `evidencias_yugabyte.sql` | Consultas de solo lectura para capturas del informe | Sí |
 
@@ -108,8 +111,8 @@ conexión: habrá saltos. No se reutilizan ni cambian IDs existentes.
 
 `mcp_user` se creó en la nube con `crear_mcp_user.sql`: sin superusuario, sin crear bases ni roles,
 límite de 10 conexiones, `SELECT` en las 10 tablas y ningún permiso de escritura. Ya tiene
-contraseña (se asigna con `\password mcp_user`; no queda escrita en ningún script). `permisos_escritura_mcp_user.sql` **no se ha ejecutado en la
-nube**. Concede `INSERT, UPDATE, DELETE` en `estudiantes`, `profesores`, `materias`, `grupos` y
+contraseña (se asigna con `\password mcp_user`; no queda escrita en ningún script). `permisos_escritura_mcp_user.sql` se ejecutó en la nube el
+2026-12-03 para las pruebas de escritura y se retiró al terminarlas. Concede `INSERT, UPDATE, DELETE` en `estudiantes`, `profesores`, `materias`, `grupos` y
 `programas_academicos`, e `INSERT, DELETE` en `archivos`. No concede permisos sobre secuencias:
 insertar en una columna `IDENTITY` no los requiere (comprobado en temporal).
 
@@ -142,5 +145,13 @@ Pruebas contra contenedores temporales:
 - Por los permisos predeterminados de `PUBLIC`, `mcp_user` puede conectarse y crear tablas
   temporales en las bases del clúster; no tiene permisos otorgados fuera de `asistente_mcp`.
 
-Pendiente: pruebas de escritura en la nube, y los textos que aún mencionan MySQL (mensaje de baja
+## Pruebas de escritura en la nube (2026-12-03)
+
+- Con los permisos de `permisos_escritura_mcp_user.sql`, sin ninguno sobre secuencias: 127/127
+  comprobaciones del código integrado.
+- Al terminar se borraron los registros de prueba y se retiraron los permisos. Las 10 tablas quedaron
+  con las mismas filas y huella que antes, y los permisos, iguales a los iniciales. Las columnas
+  `IDENTITY` tendrán saltos.
+
+Pendiente: los textos que aún mencionan MySQL (mensaje de baja
 de estudiante, descripciones de las tools y de sus esquemas), que no se cambiaron.
