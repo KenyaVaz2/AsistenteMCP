@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Prueba de integracion de la documentacion OpenAPI y Swagger UI. Solo hace
- * peticiones GET: no escribe en YugabyteDB ni en MongoDB.
+ * peticiones GET: no escribe en ninguna base.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class OpenApiDocumentacionTest {

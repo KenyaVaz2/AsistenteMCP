@@ -1,5 +1,6 @@
 package mx.ipn.mcpserver;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +17,11 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * Prueba de integracion de la autenticacion y del CRUD de catalogos. ESCRIBE en la base relacional.
+ * Solo se ejecuta si CATALOGOS_IT=true y la base es un YugabyteDB temporal en 127.0.0.1:15433 o un
+ * MySQL temporal en 127.0.0.1:13307 (nunca las bases reales).
+ */
 @EnabledIfEnvironmentVariable(named = "CATALOGOS_IT", matches = "true")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CatalogosIntegracionTest {
@@ -27,7 +33,18 @@ class CatalogosIntegracionTest {
     @Value("${MCP_AUTH_TOKEN}")
     private String tokenMcp;
 
+    //YugabyteDB temporal (perfil cloud) o MySQL temporal (perfil local); nunca los puertos reales
+    private static final String BASE_TEMPORAL = "//127\\.0\\.0\\.1:(15433|13307)/";
+
+    @Value("${spring.datasource.url}")
+    private String urlBase;
+
     private final JsonMapper json = JsonMapper.builder().build();
+
+    @BeforeEach
+    void noEscribirEnLaBaseReal() {
+        assertThat(urlBase).as("la prueba solo debe usar una base temporal").containsPattern(BASE_TEMPORAL);
+    }
 
     @Test
     void protegeLecturasEscriturasYTransporteMcp() throws Exception {
@@ -125,6 +142,74 @@ class CatalogosIntegracionTest {
             enviar("DELETE", grupo, null, tokenAcademico);
             enviar("DELETE", profesor, null, tokenAcademico);
         }
+    }
+
+    //MySQL no distingue mayusculas por su colacion; en YugabyteDB lo resuelven las consultas y los indices
+    @Test
+    void lasClavesDeLosCatalogosNoDistinguenMayusculas() throws Exception {
+        String clave = claveTemporal().toUpperCase();
+        String minuscula = clave.toLowerCase();
+        String telefono = Long.toUnsignedString(UUID.randomUUID().getLeastSignificantBits());
+        String datosPrograma = """
+                {"clave":"%s","nombre":"Programa temporal","creditosTotales":300}
+                """;
+        String datosProfesor = """
+                {"numeroEmpleado":"%s","nombre":"Profesor temporal","correo":"%s@ejemplo.test","telefono":"%s"}
+                """;
+        String datosGrupo = """
+                {"claveGrupo":"%s","periodo":"2026-2","semestre":2}
+                """;
+        String datosMateria = """
+                {"clave":"%s","nombre":"Materia temporal","creditos":8,"semestre":2,"programaAcademicoId":%d}
+                """;
+        try {
+            int programaId = verificar("POST", "/programas-academicos", datosPrograma.formatted(clave), 201)
+                    .path("id").asInt();
+            verificar("POST", "/materias", datosMateria.formatted(clave, programaId), 201);
+            verificar("POST", "/profesores", datosProfesor.formatted(clave, clave, telefono), 201);
+            verificar("POST", "/grupos", datosGrupo.formatted(clave), 201);
+
+            verificar("POST", "/programas-academicos", datosPrograma.formatted(minuscula), 409);
+            verificar("POST", "/materias", datosMateria.formatted(minuscula, programaId), 409);
+            verificar("POST", "/profesores", datosProfesor.formatted(minuscula, "otro-" + clave, "1" + telefono.substring(1, 10)), 409);
+            verificar("POST", "/grupos", datosGrupo.formatted(minuscula), 409);
+
+            verificar("GET", "/programas-academicos/" + minuscula, null, 200);
+            verificar("GET", "/materias/" + minuscula, null, 200);
+            verificar("GET", "/profesores/" + minuscula, null, 200);
+            verificar("GET", "/grupos/" + minuscula + "?periodo=2026-2", null, 200);
+
+            //El cambio encuentra el registro y conserva la clave guardada
+            JsonNode profesor = verificar("PUT", "/profesores/" + minuscula,
+                    datosProfesor.formatted(minuscula, clave, telefono), 200);
+            assertThat(profesor.path("numeroEmpleado").asString()).isEqualTo(clave);
+
+            verificar("DELETE", "/grupos/" + minuscula + "?periodo=2026-2", null, 204);
+            verificar("DELETE", "/profesores/" + minuscula, null, 204);
+            verificar("DELETE", "/materias/" + minuscula, null, 204);
+            verificar("DELETE", "/programas-academicos/" + minuscula, null, 204);
+        } finally {
+            enviar("DELETE", "/grupos/" + clave + "?periodo=2026-2", null, tokenAcademico);
+            enviar("DELETE", "/profesores/" + clave, null, tokenAcademico);
+            enviar("DELETE", "/materias/" + clave, null, tokenAcademico);
+            enviar("DELETE", "/programas-academicos/" + clave, null, tokenAcademico);
+        }
+    }
+
+    //Usa registros de la carga inicial que tienen informacion relacionada: las bajas deben rechazarse
+    @Test
+    void noSeEliminanCatalogosConInformacionRelacionada() throws Exception {
+        JsonNode grupo = verificar("GET", "/grupos/3CM1?periodo=2026-2", null, 200);
+        JsonNode oferta = grupo.path("materias").get(0);
+
+        assertThat(verificar("DELETE", "/grupos/3CM1?periodo=2026-2", null, 409).toString())
+                .contains("GRUPO_CON_DEPENDENCIAS");
+        assertThat(verificar("DELETE", "/profesores/" + oferta.path("numeroEmpleadoProfesor").asString(), null, 409)
+                .toString()).contains("PROFESOR_CON_DEPENDENCIAS");
+        assertThat(verificar("DELETE", "/materias/" + oferta.path("clave").asString(), null, 409).toString())
+                .contains("MATERIA_CON_DEPENDENCIAS");
+        assertThat(verificar("DELETE", "/programas-academicos/ISC", null, 409).toString())
+                .contains("PROGRAMA_ACADEMICO_CON_DEPENDENCIAS");
     }
 
     private String claveTemporal() {
