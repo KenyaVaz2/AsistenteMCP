@@ -134,7 +134,7 @@ escribe un nombre, el permiso se limita a esa colección y las consultas fallan.
 
 Comprobado desde Spring Boot el 2026-12-03 (solo lectura): sin acciones de escritura ni de
 administración, 179,702 documentos y 19 índices, sin cambios después de las pruebas. La escritura
-(solo necesaria en `evaluaciones`) **todavía no se ha habilitado**.
+(solo en `evaluaciones`) se habilitó después, como se describe abajo, y se conserva para el despliegue.
 
 ## Pruebas de escritura (2026-12-03)
 

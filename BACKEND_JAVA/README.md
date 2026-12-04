@@ -532,7 +532,7 @@ Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
 - [x] Pruebas de escritura controladas en la nube y envío de correo ([resultados](PLAN_ETAPA_D.md))
 - [ ] Volver a conceder los permisos de escritura de YugabyteDB al desplegar (en Atlas el rol
   `insertar_evaluaciones` se conserva)
-- [ ] Definir los tokens de la aplicación publicada
+- [x] Generar tokens nuevos para la aplicación publicada (fuera del repositorio)
 - [ ] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública
 - [ ] Probar las 13 consultas con el modelo real
 - [ ] Entregables de Moodle (lista en el `README.md` raíz)
