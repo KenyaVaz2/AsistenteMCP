@@ -1,7 +1,10 @@
 # Stack completo con el backend Java. Reutiliza los scripts de bases de datos, el
-# frontend y el .env del proyecto original (sin modificarlo).
+# frontend y el .env del proyecto original (sin modificarlo). El mcp-server usa el
+# perfil "local" (MySQL y MongoDB de este archivo) salvo que se indique
+# SPRING_PROFILES_ACTIVE=cloud (YugabyteDB y MongoDB Atlas).
 #
-#   docker compose --env-file ../proyectoBackend/poc-mpc/.env up -d --build
+#   docker compose --env-file ../proyectoBackend/poc-mpc/.env \
+#     --env-file mcp-server/secretos.properties up -d --build
 #
 # Usa el mismo nombre de proyecto que el compose original, por lo que reemplaza
 # sus contenedores y conserva los volumenes. NUNCA usar "down -v".
@@ -114,6 +117,9 @@ services:
 
     environment:
       SERVER_PORT: "5000"
+      # "local" (predeterminado) o "cloud"
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-local}
+      # Perfil local
       MYSQL_HOST: mysql
       MYSQL_PORT: "3306"
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -124,9 +130,26 @@ services:
       MONGO_DATABASE: ${MONGO_DATABASE}
       MONGO_USER: ${MONGO_USER}
       MONGO_PASSWORD: ${MONGO_PASSWORD}
+      # Perfil cloud (valores de mcp-server/secretos.properties)
+      YB_HOST: ${YB_HOST:-}
+      YB_PORT: ${YB_PORT:-5433}
+      YB_DATABASE: ${YB_DATABASE:-asistente_mcp}
+      YB_USER: ${YB_USER:-mcp_user}
+      YB_PASSWORD: ${YB_PASSWORD:-}
+      YB_SSLROOTCERT: /certs/root.crt
+      ATLAS_HOST: ${ATLAS_HOST:-}
+      ATLAS_DATABASE: ${ATLAS_DATABASE:-escuela}
+      ATLAS_USER: ${ATLAS_USER:-}
+      ATLAS_PASSWORD: ${ATLAS_PASSWORD:-}
+      # Correo (opcional)
+      GMAIL_USER: ${GMAIL_USER:-}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:-}
       JPA_SHOW_SQL: "false"
       API_AUTH_TOKEN: ${API_AUTH_TOKEN:-}
       MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
+
+    volumes:
+      - ${YB_CERT:-${HOME}/.postgresql/root.crt}:/certs/root.crt:ro
 
     depends_on:
       mysql:

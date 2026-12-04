@@ -3,4 +3,5 @@ target/
 *.iml
 .env
 .env.*
+secretos.properties
 *.log

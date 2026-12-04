@@ -13,10 +13,11 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface MateriaDAO extends JpaRepository<Materia, Integer> {
-    Optional<Materia> findByClave(String clave);
+    @Query("select m from Materia m where sin_mayusculas(m.clave) = sin_mayusculas(:clave)")
+    Optional<Materia> findByClave(@Param("clave") String clave);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from Materia e where e.clave = :clave")
+    @Query("select m from Materia m where sin_mayusculas(m.clave) = sin_mayusculas(:clave)")
     Optional<Materia> findParaModificar(@Param("clave") String clave);
 
     @Query(value = """

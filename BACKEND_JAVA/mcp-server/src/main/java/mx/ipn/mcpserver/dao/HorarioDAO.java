@@ -11,7 +11,7 @@ import java.util.List;
 
 public interface HorarioDAO extends JpaRepository<Horario, Integer> {
 
-    //h.dia es ENUM en MySQL, por lo que el orden es LUNES..VIERNES
+    //h.dia es el tipo ENUM dia_semana, por lo que el orden es LUNES..VIERNES
     @Query("""
             select new mx.ipn.mcpserver.dto.BloqueHorarioDTO(
                 gm.id, m.clave, m.nombre, g.claveGrupo, p.numeroEmpleado, p.nombre,

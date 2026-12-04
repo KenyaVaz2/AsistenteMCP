@@ -23,7 +23,7 @@ public class Horario {
     @Column(name = "salon_id", nullable = false)
     private Integer salonId;
 
-    @Column(name = "dia", nullable = false) //tipo enum() en mysql
+    @Column(name = "dia", nullable = false) //tipo enum dia_semana en la base
     private String dia; //LUNES, MARTES, MIERCOLES, JUEVES o VIERNES
 
     @Column(name = "hora_inicio", nullable = false)

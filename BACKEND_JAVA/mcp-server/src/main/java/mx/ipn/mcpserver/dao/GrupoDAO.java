@@ -11,9 +11,11 @@ import java.util.Optional;
 
 public interface GrupoDAO extends JpaRepository<Grupo, Integer> {
     //(clave_grupo, periodo) es unico
-    Optional<Grupo> findByClaveGrupoAndPeriodo(String claveGrupo, String periodo);
+    @Query("select g from Grupo g where sin_mayusculas(g.claveGrupo) = sin_mayusculas(:claveGrupo) and sin_mayusculas(g.periodo) = sin_mayusculas(:periodo)")
+    Optional<Grupo> findByClaveGrupoAndPeriodo(@Param("claveGrupo") String claveGrupo,
+                                               @Param("periodo") String periodo);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from Grupo e where e.claveGrupo = :claveGrupo and e.periodo = :periodo")
+    @Query("select g from Grupo g where sin_mayusculas(g.claveGrupo) = sin_mayusculas(:claveGrupo) and sin_mayusculas(g.periodo) = sin_mayusculas(:periodo)")
     Optional<Grupo> findParaModificar(@Param("claveGrupo") String claveGrupo, @Param("periodo") String periodo);
 }

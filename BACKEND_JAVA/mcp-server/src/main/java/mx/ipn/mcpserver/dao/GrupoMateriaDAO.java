@@ -17,6 +17,7 @@ public interface GrupoMateriaDAO extends JpaRepository<GrupoMateria, Integer> {
             join Materia m on gm.materiaId = m.id
             join Profesor p on gm.profesorId = p.id
             where gm.grupoId = :grupoId
+            order by gm.materiaId
             """)
     List<MateriaGrupoDTO> findMateriasByGrupoId(@Param("grupoId") Integer grupoId);
 }

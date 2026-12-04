@@ -17,7 +17,9 @@ import java.util.Optional;
 public interface EstudianteDAO extends JpaRepository<Estudiante, Integer> {
     //JPA ya vienen por default los metodos crud.
 
-    Optional<Estudiante> findByBoleta(String boleta); //Consultar estudiante por no. de boleta
+    //Las busquedas no distinguen mayusculas; ver config/FuncionesSqlContributor
+    @Query("select e from Estudiante e where sin_mayusculas(e.boleta) = sin_mayusculas(:boleta)")
+    Optional<Estudiante> findByBoleta(@Param("boleta") String boleta); //Consultar estudiante por no. de boleta
 
     @Query(value = """
             select new mx.ipn.mcpserver.dto.EstudianteDTO(
@@ -28,13 +30,16 @@ public interface EstudianteDAO extends JpaRepository<Estudiante, Integer> {
 
     //Bloquea la fila (SELECT ... FOR UPDATE) mientras se actualiza o elimina
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from Estudiante e where e.boleta = :boleta")
+    @Query("select e from Estudiante e where sin_mayusculas(e.boleta) = sin_mayusculas(:boleta)")
     Optional<Estudiante> findByBoletaParaModificar(@Param("boleta") String boleta);
 
-    boolean  existsByBoleta(String boleta);
-    boolean existsByTelefono(String telefono);
+    @Query("select count(e) > 0 from Estudiante e where sin_mayusculas(e.boleta) = sin_mayusculas(:boleta)")
+    boolean  existsByBoleta(@Param("boleta") String boleta);
+    @Query("select count(e) > 0 from Estudiante e where sin_mayusculas(e.telefono) = sin_mayusculas(:telefono)")
+    boolean existsByTelefono(@Param("telefono") String telefono);
 
     //Telefono usado por un estudiante distinto al indicado
-    boolean existsByTelefonoAndIdNot(String telefono, Integer id);
+    @Query("select count(e) > 0 from Estudiante e where sin_mayusculas(e.telefono) = sin_mayusculas(:telefono) and e.id <> :id")
+    boolean existsByTelefonoAndIdNot(@Param("telefono") String telefono, @Param("id") Integer id);
 
 }

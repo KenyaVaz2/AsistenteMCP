@@ -5,8 +5,10 @@ import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.mongodb.autoconfigure.MongoConnectionDetails;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -21,13 +23,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Prueba de integracion del expediente en PDF contra bases TEMPORALES. ESCRIBE en la base.
  *
- * Solo se ejecuta si REPORTES_IT=true, con MySQL temporal en el puerto 3317 y MongoDB temporal en
- * otro puerto distinto de 27017. Necesita los datos de init.sql, seed.sql e init.js/seed.js, la
+ * Solo se ejecuta si REPORTES_IT=true, con YugabyteDB temporal en 127.0.0.1:15433 y MongoDB temporal en
+ * otro puerto distinto de 27017. Necesita los datos de scripts/yugabyte e init.js/seed.js, la
  * tabla archivos y el estudiante T0001 sin historial ni inscripciones. Ver README.md.
  */
 @EnabledIfEnvironmentVariable(named = "REPORTES_IT", matches = "true")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ReporteIntegracionTest {
+
+    //YugabyteDB temporal (perfil cloud) o MySQL temporal (perfil local); nunca los puertos reales
+    private static final String BASE_TEMPORAL = "//127\\.0\\.0\\.1:(15433|13307)/";
 
     @Value("${local.server.port}")
     private int puerto;
@@ -35,16 +40,17 @@ class ReporteIntegracionTest {
     private String token;
     @Value("${spring.datasource.url}")
     private String urlBase;
-    @Value("${spring.mongodb.port}")
-    private int puertoMongo;
+    @Autowired
+    private MongoConnectionDetails mongo;
 
     private final JsonMapper mapper = JsonMapper.builder().build();
     private final HttpClient cliente = HttpClient.newHttpClient();
 
     @BeforeEach
     void soloBasesTemporales() {
-        assertThat(urlBase).as("la prueba solo debe usar el MySQL temporal").contains(":3317/");
-        assertThat(puertoMongo).as("la prueba no debe usar el MongoDB real").isNotEqualTo(27017);
+        assertThat(urlBase).as("la prueba solo debe usar una base temporal").containsPattern(BASE_TEMPORAL);
+        assertThat(mongo.getConnectionString().getHosts()).as("la prueba no debe usar un MongoDB real")
+                .allMatch(servidor -> servidor.startsWith("127.0.0.1:") && !servidor.endsWith(":27017"));
     }
 
     @Test

@@ -11,10 +11,14 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ProgramaAcademicoDAO extends JpaRepository<ProgramaAcademico, Integer> {
-    Optional<ProgramaAcademico> findByClave(String clave);
+    @Query("select p from ProgramaAcademico p where sin_mayusculas(p.clave) = sin_mayusculas(:clave)")
+    Optional<ProgramaAcademico> findByClave(@Param("clave") String clave);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from ProgramaAcademico e where e.clave = :clave")
+    @Query("select p from ProgramaAcademico p where sin_mayusculas(p.clave) = sin_mayusculas(:clave)")
     Optional<ProgramaAcademico> findParaModificar(@Param("clave") String clave);
-    List<ProgramaAcademico> findByNombre(String nombre);
+
+    //El nombre se busca sin distinguir mayusculas ni acentos
+    @Query("select p from ProgramaAcademico p where sin_acentos(p.nombre) = sin_acentos(:nombre)")
+    List<ProgramaAcademico> findByNombre(@Param("nombre") String nombre);
 }

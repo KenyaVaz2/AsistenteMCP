@@ -10,9 +10,10 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface ProfesorDAO extends JpaRepository<Profesor, Integer> {
-    Optional<Profesor> findByNumeroEmpleado(String numeroEmpleado);
+    @Query("select p from Profesor p where sin_mayusculas(p.numeroEmpleado) = sin_mayusculas(:numeroEmpleado)")
+    Optional<Profesor> findByNumeroEmpleado(@Param("numeroEmpleado") String numeroEmpleado);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select e from Profesor e where e.numeroEmpleado = :numeroEmpleado")
+    @Query("select p from Profesor p where sin_mayusculas(p.numeroEmpleado) = sin_mayusculas(:numeroEmpleado)")
     Optional<Profesor> findParaModificar(@Param("numeroEmpleado") String numeroEmpleado);
 }

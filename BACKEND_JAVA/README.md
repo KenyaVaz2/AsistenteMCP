@@ -1,44 +1,183 @@
 # Backend Java del chatbot académico
 
 Servicios `mcp-server` y `agent` en Java 21 + Spring Boot 4.2.0. El frontend y los
-scripts de las bases de datos están en `../proyectoBackend/poc-mpc`.
+scripts de las bases de datos locales están en `../proyectoBackend/poc-mpc`.
+
+## Contenido
+
+- [Arquitectura](#arquitectura) · [Tecnologías](#tecnologías-y-versiones) ·
+  [Las 13 tools MCP](#las-13-tools-mcp)
+- [Perfiles de configuración](#perfiles-de-configuración) ·
+  [Ejecutar con Docker](#ejecutar-todo-con-docker) · [Desarrollo local](#desarrollo-local) ·
+  [Autenticación](#autenticación)
+- [Bases de datos en la nube](#bases-de-datos-en-la-nube) ·
+  [Pruebas y resultados](#pruebas-y-resultados)
+- [API REST y Swagger](#api-rest-y-swagger) · [Archivos](#archivos-de-estudiantes-no-son-tools-mcp) ·
+  [PDF](#expediente-académico-en-pdf-no-es-tool-mcp) · [Correo](#correo-gmail-smtp-no-es-tool-mcp)
+- [Despliegue](#despliegue-decidido-todavía-no-realizado) ·
+  [Limitaciones](#limitaciones-conocidas) · [Pendientes](#actividades-pendientes)
+
+## Arquitectura
 
 ```text
 Frontend React (8080) ──/api/──> agent (5062→5000) ──> Ollama qwen3:8b (11434)
                                      │
-                                     └─MCP /mcp──> mcp-server (5000) ──> MySQL / MongoDB
+                                     └─MCP /mcp──> mcp-server (5000) ─┬─ local: MySQL + MongoDB
+                                                    + API REST        └─ cloud: YugabyteDB + Atlas
+                                                    + Swagger UI
+                                                    + Gmail SMTP (587)
 ```
+
+El `agent` interpreta el mensaje con el modelo, valida la decisión y llama a una tool. El
+`mcp-server` es el único servicio que accede a las bases de datos.
+
+## Tecnologías y versiones
+
+| Componente | Versión |
+|---|---|
+| Java | 21 |
+| Spring Boot | 4.2.0 |
+| Spring AI (servidor MCP) / SDK MCP | 2.1.0 / 2.2.0 |
+| Spring Data JPA / Hibernate | 4.2.0 / 7.4.15 |
+| Spring Data MongoDB / driver MongoDB | 5.2.0 / 5.13.0 |
+| Spring Security (resource server, tokens opacos) | 7.2.0 |
+| Controladores JDBC | PostgreSQL 42.7.14, MySQL Connector/J 26.10.0 |
+| springdoc OpenAPI / Swagger UI | 3.1.1 / 5.32.14 |
+| OpenPDF | 2.0.3 |
+| Apache Tomcat | 11.0.27 |
+| Frontend | React 19, Vite 7 |
+| Bases locales | MySQL 8.0, MongoDB 8.2 |
+| Bases en la nube | YugabyteDB Aeon (PostgreSQL 15.12, YB 2026.1.3.1), MongoDB Atlas 8.0 |
+| Modelo | Ollama `qwen3:8b` |
+
+## Las 13 tools MCP
+
+| Tool | Tipo | Datos | Endpoint REST equivalente |
+|---|---|---|---|
+| `consultar_estudiante` | Consulta | Relacional | `GET /estudiantes/{boleta}` |
+| `consultar_historial` | Consulta | MongoDB | `GET /historial/{estudianteId}` |
+| `consultar_expediente` | Consulta | Ambas | `GET /expedientes/{boleta}` |
+| `consultar_profesor` | Consulta | Relacional | `GET /profesores/{numeroEmpleado}` |
+| `consultar_materia` | Consulta | Relacional | `GET /materias/{clave}` |
+| `consultar_grupo` | Consulta | Relacional | `GET /grupos/{claveGrupo}?periodo=` |
+| `consultar_horario_estudiante` | Consulta | Relacional | `GET /horarios/{boleta}?periodo=` |
+| `consultar_evaluaciones` | Consulta | MongoDB | `GET /evaluaciones/{estudianteId}?periodo=` |
+| `consultar_carga_academica` | Consulta | Ambas | `GET /cargaAcademica/{boleta}?periodo=` |
+| `registrar_estudiante` | Escritura | Relacional | `POST /estudiantes/registrarEstudiante` |
+| `actualizar_estudiante` | Escritura | Relacional | `PATCH /estudiantes/actualizarEstudiante/{boleta}` |
+| `eliminar_estudiante` | Escritura | Relacional | `DELETE /estudiantes/eliminarEstudiante/{boleta}` |
+| `registrar_evaluacion` | Escritura | MongoDB (`evaluaciones`) | `POST /evaluaciones/registrarEvaluacion` |
+
+## Perfiles de configuración
+
+| | `local` (predeterminado) | `cloud` |
+|---|---|---|
+| Relacional | MySQL (`mcp-mysql`, puerto 3307) | YugabyteDB Aeon, base `asistente_mcp`, `verify-full` |
+| MongoDB | local (`mcp-mongodb`, puerto 27017) | MongoDB Atlas, base `escuela` (`mongodb+srv`) |
+| Pool de conexiones | el de Spring (10) | máximo 5 |
+| Activación | no requiere nada | `SPRING_PROFILES_ACTIVE=cloud` |
+
+Lo común (puerto, MCP, Swagger, correo, `ddl-auto=none`) está en `application.properties`; las
+conexiones, en `application-local.properties` y `application-cloud.properties`. Las dos parejas
+de bases **no se sincronizan**: lo que se guarda en una no aparece en la otra.
+
+Estado (2026-12-03): ambos perfiles probados contra bases temporales, y `cloud` probado además
+contra la nube **solo en lectura** (ver [Pruebas y resultados](#pruebas-y-resultados)).
+
+### Credenciales del perfil `cloud`
+
+Van en `mcp-server/secretos.properties` (excluido de git y de la imagen; `chmod 600`); ver
+`secretos.properties.example`:
+
+```properties
+YB_HOST=<host del clúster>
+YB_USER=mcp_user
+YB_PASSWORD=<contraseña de mcp_user>
+ATLAS_HOST=<clúster>.mongodb.net
+ATLAS_USER=<usuario de la aplicación en Atlas>
+ATLAS_PASSWORD=<su contraseña>
+```
+
+Sin espacios alrededor del `=` ni comillas. En las contraseñas evita `$`, `\` y las comillas
+(Docker y Spring los interpretan distinto). Opcionales: `YB_PORT` (5433), `YB_DATABASE`
+(`asistente_mcp`), `YB_SSLROOTCERT` (`~/.postgresql/root.crt`) y `ATLAS_DATABASE` (`escuela`).
+
+- **YugabyteDB:** `mcp_user` lo crea `scripts/yugabyte/crear_mcp_user.sql` (solo lectura). La
+  contraseña se asigna desde una terminal; `psql` pide la de `admin` y luego la nueva:
+
+  ```bash
+  psql "host=<host> port=5433 user=admin dbname=asistente_mcp sslmode=verify-full sslrootcert=$HOME/.postgresql/root.crt" -c '\password mcp_user'
+  ```
+
+  La escritura se habilita con `scripts/yugabyte/permisos_escritura_mcp_user.sql`
+  (**todavía no ejecutado en la nube**).
+- **MongoDB Atlas:** en *Database Access* crea un usuario para la aplicación con el privilegio
+  `read` sobre `escuela`, **dejando vacío el campo de colección** (si se escribe un nombre, el
+  permiso queda limitado a esa colección). La escritura solo se necesita en `evaluaciones`. No
+  uses el administrador.
+- En ambas consolas debe estar permitida tu IP actual (cambia al cambiar de red).
+- **Certificado:** descarga el del clúster desde la consola de YugabyteDB Aeon en
+  `~/.postgresql/root.crt` (la conexión usa `sslmode=verify-full`). Atlas usa TLS con
+  `mongodb+srv` y no requiere archivo. El certificado no se sube a Git.
+
+### Variables de entorno
+
+| Variable | Perfil | Uso |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | ambos | `local` (predeterminado) o `cloud` |
+| `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, `MYSQL_PASSWORD` | local | MySQL |
+| `MONGO_HOST`, `MONGO_PORT`, `MONGO_DATABASE`, `MONGO_USER`, `MONGO_PASSWORD` | local | MongoDB |
+| `YB_HOST`, `YB_PORT`, `YB_DATABASE`, `YB_USER`, `YB_PASSWORD`, `YB_SSLROOTCERT` | cloud | YugabyteDB |
+| `ATLAS_HOST`, `ATLAS_DATABASE`, `ATLAS_USER`, `ATLAS_PASSWORD` | cloud | MongoDB Atlas |
+| `API_AUTH_TOKEN`, `MCP_AUTH_TOKEN` | ambos | [Autenticación](#autenticación) (obligatorios) |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | ambos | Correo (opcional) |
+| `REPORTES_ZONA_HORARIA` | ambos | Zona horaria del PDF (`America/Mexico_City`) |
+| `SERVER_ADDRESS`, `JPA_SHOW_SQL` | ambos | Interfaz de escucha y registro de SQL |
+
+Los archivos privados (`secretos.properties`, `atlas-credentials.env`, `.env`) están excluidos de
+Git y deben tener permisos `600`.
+
+El esquema, la carga y las diferencias con MySQL están en
+[`scripts/yugabyte/README.md`](scripts/yugabyte/README.md); la copia en Atlas, en
+[`scripts/atlas/README.md`](scripts/atlas/README.md).
 
 ## Ejecutar todo con Docker
 
 Desde esta carpeta:
 
 ```bash
-docker compose --env-file ../proyectoBackend/poc-mpc/.env up -d --build
-docker compose --env-file ../proyectoBackend/poc-mpc/.env ps
-docker compose --env-file ../proyectoBackend/poc-mpc/.env logs -f agent mcp-server
-docker compose --env-file ../proyectoBackend/poc-mpc/.env stop
+ENV="--env-file ../proyectoBackend/poc-mpc/.env --env-file mcp-server/secretos.properties"
+docker compose $ENV up -d --build                              # perfil local
+SPRING_PROFILES_ACTIVE=cloud docker compose $ENV up -d --build  # perfil cloud
+docker compose $ENV ps
+docker compose $ENV logs -f agent mcp-server
+docker compose $ENV stop
 ```
+
+El certificado se monta en solo lectura desde `~/.postgresql/root.crt` (o la ruta de `YB_CERT`).
+`mysql` y `mongodb` se levantan en ambos perfiles.
+
+El proyecto de Docker se llama `poc-mpc`, igual que otras copias del sistema original: `up` desde
+aquí **reemplaza sus contenedores** (los volúmenes se conservan).
 
 - Frontend: <http://localhost:8080>
 - Agent: <http://localhost:5062> (`POST /chat`, `GET /test/mcp/tools`)
 - El modelo vive en el volumen `mcp_ollama_data`. En una instalación nueva:
   `docker exec mcp-ollama ollama pull qwen3:8b`
 
-El proyecto de Docker se llama `poc-mpc`; los datos se conservan en sus volúmenes.
-
 **No uses `docker compose down -v`**: borra las bases de datos.
 
 ## Desarrollo local
 
 ```bash
-# 1. Bases de datos y Ollama
+# 1. Bases locales y Ollama (en perfil cloud basta Ollama)
 docker start mcp-mysql mcp-mongodb mcp-ollama
 
-# 2. MCP Server (puerto 5000)
+# 2. MCP Server (puerto 5000); para la nube, antepón SPRING_PROFILES_ACTIVE=cloud
 cd mcp-server && ./mvnw spring-boot:run
 
-# 3. Agent (puerto 5062), en otra terminal
+# 3. Agent (puerto 5062), en otra terminal, con los mismos tokens
+export API_AUTH_TOKEN=... MCP_AUTH_TOKEN=...
 cd agent && ./mvnw spring-boot:run
 
 # 4. Frontend con Vite (puerto 5173), opcional
@@ -59,94 +198,160 @@ Para el agent se pueden cambiar `MCP_SERVER_URL`, `OLLAMA_BASE_URL`, `OLLAMA_MOD
 
 ## Autenticación
 
-- Configura dos tokens aleatorios distintos. Puedes generar cada uno con `openssl rand -hex 32`.
-  En Docker, guárdalos en el `.env` que pasas a Compose. En local, exporta ambos en las terminales
-  donde arrancas `mcp-server` y `agent`.
-- `API_AUTH_TOKEN` da acceso a la API REST académica, al chat y al diagnóstico de herramientas.
-  En Swagger UI, abre **Authorize** y pega el token en el campo `API_AUTH_TOKEN`. El chat solicita
-  el mismo token al abrirse.
-- `MCP_AUTH_TOKEN` autoriza el transporte `/mcp`. El agente lo envía al consultar las herramientas.
-  Conserva este valor en el backend.
-- Envía credenciales en `Authorization: Bearer <token>`. Una credencial ausente o inválida recibe
-  `401`. Usar el token del servicio en una ruta académica, o el académico en `/mcp`, recibe `403`.
-  Si un token queda sin configurar, su acceso está cerrado.
-- Sirve el frontend y los endpoints expuestos por HTTPS fuera de desarrollo local.
+La API REST y `/mcp` exigen un token fijo en `Authorization: Bearer <token>`. No hay usuarios,
+inicio de sesión ni JWT.
+
+| Variable | Da acceso a | La usan |
+|---|---|---|
+| `API_AUTH_TOKEN` | API REST académica, chat y diagnóstico de herramientas del `agent` | `mcp-server`, `agent`, el chat y Swagger |
+| `MCP_AUTH_TOKEN` | Solo el transporte `/mcp` | `mcp-server` y `agent` |
+
+- Genera dos tokens distintos (`openssl rand -hex 32`). Si son iguales, `mcp-server` no arranca; si
+  uno queda vacío, ese acceso queda cerrado.
+- Guárdalos en `mcp-server/secretos.properties`, que lee el `mcp-server` en local y Compose con
+  `--env-file`. Al ejecutar el `agent` fuera de Docker hay que exportar ambos en su terminal.
+- Sin token o con uno inválido: `401`. Usar `MCP_AUTH_TOKEN` en la API, o `API_AUTH_TOKEN` en
+  `/mcp`: `403`.
+- Swagger UI y `/v3/api-docs` se pueden ver sin token; para ejecutar operaciones, abre
+  **Authorize** y pega `API_AUTH_TOKEN`. El chat pide ese mismo token al abrirse.
+- `MCP_AUTH_TOKEN` no se escribe en el navegador. Fuera del equipo local usa siempre HTTPS.
 
 ```bash
 curl -H "Authorization: Bearer ${API_AUTH_TOKEN}" \
   'http://localhost:5000/estudiantes?pagina=0&tamano=5'
 ```
 
+## Bases de datos en la nube
+
+### Migración de MySQL a YugabyteDB (2026-12-02)
+
+- 10 tablas, **201,409 registros** con sus IDs originales, cargados en una sola transacción.
+- Verificación: 158 revisiones, 0 fallas. Comparación fila por fila contra MySQL: la única
+  diferencia es intencional (nombre y correo sintéticos originales del estudiante 3).
+- Detalle, conversión de tipos y diferencias: [`scripts/yugabyte/README.md`](scripts/yugabyte/README.md).
+
+### Migración de MongoDB local a MongoDB Atlas (2026-12-03)
+
+| Colección | Documentos | Índices | La usa la aplicación |
+|---|---:|---:|---|
+| `evaluaciones` | 161,383 | 7 | Consulta y registro |
+| `historial_academico` | 8,319 | 6 | Consulta |
+| `trayectoria_academica` | 10,000 | 6 | No (migrada como parte de los datos) |
+| **Total** | **179,702** | **19** | |
+
+- Documentos idénticos byte por byte; validadores (3 de 3) e índices (19 de 19) idénticos.
+- Referencias contra YugabyteDB correctas: ningún registro faltante.
+- Detalle: [`scripts/atlas/README.md`](scripts/atlas/README.md).
+
+## Pruebas y resultados
+
+### Código integrado, sobre bases temporales (2026-12-03)
+
+| Prueba | Resultado |
+|---|---|
+| `mcp-server`, perfil `local` (MySQL y MongoDB temporales) | 107/107 |
+| `mcp-server`, perfil `cloud` (YugabyteDB y MongoDB temporales, permisos mínimos) | 107/107 |
+| `agent` | 30/30 |
+| Prueba funcional en cada perfil: tokens, 13 tools y sus esquemas, archivos, PDF y correo a un SMTP simulado | 49/49 |
+| Swagger UI con **Authorize** (perfil `cloud` temporal): 16 operaciones GET, y 401 sin autorizar | 16/16 |
+| Frontend → `agent` → `mcp-server` en Docker, con el modelo simulado | 14/14 por HTTP y 6/6 en Chrome |
+
+En el perfil `cloud` temporal, `mcp_user` tuvo solo los permisos de
+`scripts/yugabyte/permisos_escritura_mcp_user.sql` y, en MongoDB, lectura más inserción en
+`evaluaciones`. No se usó el modelo real de Ollama y no se envió ningún correo real.
+
+### Perfil `cloud` contra la nube, solo lectura (2026-12-03)
+
+Se hizo **antes** de integrar los catálogos y los tokens; no se ha repetido con el código
+integrado.
+
+| Prueba | Resultado |
+|---|---|
+| Spring Boot con YugabyteDB (`verify-full`, TLS 1.3) y Atlas (`mongodb+srv`) | Conexión correcta |
+| Lista de tools (13, esquemas iguales a los JSON), 9 tools de consulta, 15 GET y 1 PDF | 26/26 |
+| Las mismas pruebas con el `mcp-server` en Docker | 26/26 |
+| Operaciones GET ejecutadas desde Swagger UI | 11/11 con HTTP 200 |
+| Permisos de `mcp_user` en ambas bases | Solo lectura |
+| Conteos de tablas y colecciones antes y después | Sin cambios |
+
+Los 15 GET incluyen tres casos que deben responder 404 y dos que comprueban que mayúsculas y
+minúsculas no importan. En el primer intento fallaron 9 pruebas porque el permiso del usuario de
+Atlas apuntaba a una sola colección inexistente; se corrigió en la consola y se repitió todo.
+
+**No se ha probado en la nube:** las 4 tools de escritura, el alta, cambio y baja de estudiantes,
+la subida y borrado de archivos, el guardado del PDF, el envío de correo y el chat con el modelo
+usando `cloud`. Las evidencias se guardan fuera del repositorio porque contienen datos.
+
 ## Compilar y probar
 
 ```bash
-cd mcp-server && ./mvnw clean verify   # requiere MySQL y MongoDB encendidos
+cd mcp-server && ./mvnw clean verify   # requiere las bases del perfil activo (local: MySQL y MongoDB)
 cd agent      && ./mvnw clean verify   # no requiere servicios
 ```
 
 `McpServerApplicationTests` y `OpenApiDocumentacionTest` usan las bases configuradas, solo para
 consultar o con llamadas que se rechazan antes de escribir. Las pruebas de integración que
-escriben (`ArchivoIntegracionTest`, `ReporteIntegracionTest`, `CorreoIntegracionTest` y
-`CatalogosIntegracionTest`) se omiten
-salvo que se activen contra bases temporales. Ninguna prueba envía correos reales.
-Para probar los catálogos, usa `CATALOGOS_IT=true ./mvnw test -Dtest=CatalogosIntegracionTest`
-con las bases temporales inicializadas con los scripts del repositorio.
+escriben se omiten salvo que se activen contra bases temporales (ver
+[Pruebas de integración](#pruebas-de-integración-escriben-datos)). Las pruebas usan los tokens
+ficticios de `src/test/resources/config/application.properties`. Ninguna prueba envía correos
+reales.
 
 ## Estructura de mcp-server (`mx.ipn.mcpserver`)
 
 | Paquete | Contenido |
 |---|---|
-| `entity` / `document` | Entidades JPA (MySQL) / documentos MongoDB |
+| `entity` / `document` | Entidades JPA / documentos MongoDB |
 | `dao` | `JpaRepository` / `MongoRepository` |
 | `dto` | Entrada (con Bean Validation) y salida |
 | `service` | Reglas de negocio, transacciones y conversiones |
 | `controller` | Endpoints REST |
 | `tool` | Las 13 tools MCP; solo delegan en los Services |
-| `config` | MCP, MongoDB, OpenAPI y autenticación |
+| `config` | MCP, MongoDB, OpenAPI, autenticación y funciones de consulta (`FuncionesSqlContributor`) |
 | `exception` | Excepciones de negocio y manejo REST |
 
-### Endpoints REST
+## API REST y Swagger
 
-Los listados `GET` de las cinco entidades reciben `pagina` (desde 0) y `tamano` (1 a 100,
-20 por defecto). Devuelven `content` y metadatos en `page`.
+### Las cinco entidades con CRUD
 
 | Entidad | Listar y crear | Consultar, actualizar y eliminar |
 |---|---|---|
-| Estudiante | `GET /estudiantes`, `POST /estudiantes/registrarEstudiante` | Rutas por boleta de la tabla siguiente |
+| Estudiante | `GET /estudiantes`, `POST /estudiantes/registrarEstudiante` | `GET /estudiantes/{boleta}`, `PATCH /estudiantes/actualizarEstudiante/{boleta}`, `DELETE /estudiantes/eliminarEstudiante/{boleta}` |
 | Profesor | `GET /profesores`, `POST /profesores` | `GET`, `PUT`, `DELETE /profesores/{numeroEmpleado}` |
 | Materia | `GET /materias`, `POST /materias` | `GET`, `PUT`, `DELETE /materias/{clave}` |
 | Grupo | `GET /grupos`, `POST /grupos` | `GET`, `PUT`, `DELETE /grupos/{claveGrupo}?periodo=AAAA-1` |
 | Programa académico | `GET /programas-academicos`, `POST /programas-academicos` | `GET`, `PUT`, `DELETE /programas-academicos/{clave}` |
 
-Las altas nuevas devuelven `201` y la URL del recurso en `Location`. En `PUT`, envía todos los
-campos del formulario de alta. El identificador debe coincidir con la URL. Para materia, indica
-`programaAcademicoId`, el ID de un programa existente. Para grupo, el periodo tiene formato
-`AAAA-1` o `AAAA-2`. Su detalle incluye las materias asignadas. Las claves de los catálogos
-admiten letras, números, guiones y guiones bajos. Los duplicados y las bajas de
-registros con dependencias devuelven `409`. Las bajas de los cuatro catálogos devuelven `204`.
+- Los listados reciben `pagina` (desde 0) y `tamano` (1 a 100, 20 por defecto), ordenan por ID y
+  devuelven `content` y los metadatos en `page`.
+- Las altas de los cuatro catálogos devuelven `201` y la URL del recurso en `Location`; sus bajas,
+  `204`.
+- En `PUT` se envían todos los campos del alta y el identificador debe coincidir con la URL,
+  incluidas mayúsculas y minúsculas.
+- Materia recibe `programaAcademicoId`; el periodo de un grupo tiene formato `AAAA-1` o `AAAA-2`.
+- Las claves de los catálogos admiten letras, números, guiones y guiones bajos.
+- Duplicados y bajas de registros con dependencias: `409`. Las búsquedas por clave no distinguen
+  mayúsculas en ninguna de las dos bases.
 
-| Método y ruta | Tool equivalente |
+### Operaciones y documentación
+
+
+Los endpoints equivalentes a las tools están en la tabla [Las 13 tools MCP](#las-13-tools-mcp).
+Además hay 25 operaciones que no son tools: 18 de listados y catálogos (tabla anterior), 4 de
+archivos, 2 de expediente en PDF y 1 de correo (38 operaciones en total). Todas exigen
+`API_AUTH_TOKEN`.
+
+| Recurso | URL (ejecución local) |
 |---|---|
-| `GET /estudiantes/{boleta}` | `consultar_estudiante` |
-| `POST /estudiantes/registrarEstudiante` | `registrar_estudiante` |
-| `PATCH /estudiantes/actualizarEstudiante/{boleta}` | `actualizar_estudiante` |
-| `DELETE /estudiantes/eliminarEstudiante/{boleta}` | `eliminar_estudiante` |
-| `GET /historial/{estudianteId}` | `consultar_historial` |
-| `GET /expedientes/{boleta}` | `consultar_expediente` |
-| `GET /profesores/{numeroEmpleado}` | `consultar_profesor` |
-| `GET /materias/{clave}` | `consultar_materia` |
-| `GET /grupos/{claveGrupo}?periodo=` | `consultar_grupo` |
-| `GET /horarios/{boleta}?periodo=` | `consultar_horario_estudiante` |
-| `GET /evaluaciones/{estudianteId}?periodo=` | `consultar_evaluaciones` |
-| `GET /cargaAcademica/{boleta}?periodo=` | `consultar_carga_academica` |
-| `POST /evaluaciones/registrarEvaluacion` | `registrar_evaluacion` |
+| Swagger UI | <http://localhost:5000/swagger-ui/index.html> |
+| Especificación OpenAPI | <http://localhost:5000/v3/api-docs> |
+| MCP (Streamable HTTP) | <http://localhost:5000/mcp> (no aparece en OpenAPI) |
 
 En Docker el puerto de `mcp-server` no se publica.
 
 ### Archivos de estudiantes (no son tools MCP)
 
-Módulo REST para guardar PDF, JPG y PNG de un estudiante **dentro de MySQL** (tabla `archivos`,
-contenido en `LONGBLOB`; en PostgreSQL/YugabyteDB sería `BYTEA`). Son opcionales: un estudiante
+Módulo REST para guardar PDF, JPG y PNG de un estudiante **dentro de la base relacional** (tabla `archivos`,
+contenido en `LONGBLOB` o `BYTEA`). Son opcionales: un estudiante
 puede tener cero, uno o varios, y nunca se crean automáticamente.
 
 | Método y ruta | Descripción |
@@ -161,28 +366,38 @@ puede tener cero, uno o varios, y nunca se crean automáticamente.
   estudiante: 404.
 - Límite: `archivos.tamano-maximo` (10MB) en `application.properties`. Si lo subes, sube también
   `spring.servlet.multipart.max-request-size`.
-- **Requiere crear la tabla** con `scripts/crear_tabla_archivos.sql` (no modifica tablas existentes;
-  Hibernate está en `ddl-auto=none` y nunca cambia el esquema). Sin la tabla solo fallan estos
-  4 endpoints. Pasos (haz un respaldo antes con `mysqldump`, como en la sección de acentos):
-
-  ```bash
-  set -a; . ../proyectoBackend/poc-mpc/.env; set +a
-  docker exec -i -e MYSQL_PWD="$MYSQL_PASSWORD" mcp-mysql mysql \
-    -u "$MYSQL_USER" "$MYSQL_DATABASE" < scripts/crear_tabla_archivos.sql
-  ```
+- La tabla la crean `scripts/crear_tabla_archivos.sql` (MySQL) y
+  `scripts/yugabyte/init_yugabyte.sql` (Hibernate está en `ddl-auto=none` y nunca cambia el
+  esquema).
 - La FK es `ON DELETE RESTRICT`: un estudiante con archivos no se puede eliminar
   (`DELETE /estudiantes/eliminarEstudiante/{boleta}` responde 409 `ESTUDIANTE_CON_DEPENDENCIAS`);
   primero hay que eliminar sus archivos. Este comportamiento no requirió cambiar `EstudianteService`.
 - Pruebas: `ArchivoServiceTest` y `ArchivoControllerTest` corren con `mvn test`.
-  `ArchivoIntegracionTest` escribe datos, por lo que solo corre con `ARCHIVOS_IT=true` y contra un
-  MySQL **temporal** en el puerto 3317 (se niega a usar el 3307, el de la base real). Necesita el
-  `init.sql`, `scripts/crear_tabla_archivos.sql`, el programa `TST` y los estudiantes `T0001`,
-  `T0002` y `T0003`:
+  `ArchivoIntegracionTest` escribe datos; ver "Pruebas de integración".
 
-  ```bash
-  ARCHIVOS_IT=true MYSQL_PORT=3317 MYSQL_USER=... MYSQL_PASSWORD=... MYSQL_DATABASE=escuela \
-    ./mvnw test -Dtest=ArchivoIntegracionTest
-  ```
+### Pruebas de integración (escriben datos)
+
+`ArchivoIntegracionTest`, `ReporteIntegracionTest`, `CorreoIntegracionTest` y
+`CatalogosIntegracionTest` solo corren con `ARCHIVOS_IT`, `REPORTES_IT`, `CORREO_IT` y
+`CATALOGOS_IT` en `true`, y **se niegan** a usar otra cosa que una base relacional temporal en
+`127.0.0.1:15433` (YugabyteDB) o `:13307` (MySQL); la de correo exige además un MongoDB temporal en
+`127.0.0.1` distinto del puerto 27017. Usa siempre un MongoDB temporal. Las bases temporales necesitan los datos completos, la tabla
+`archivos`, el programa `TST` y los estudiantes `T0001` (correo `@tmp.mx`, sin historial ni
+inscripciones), `T0002` y `T0003`.
+
+```bash
+export ARCHIVOS_IT=true REPORTES_IT=true CORREO_IT=true CATALOGOS_IT=true
+
+# Perfil local contra temporales
+MYSQL_HOST=127.0.0.1 MYSQL_PORT=13307 MYSQL_USER=... MYSQL_PASSWORD=... \
+  MONGO_HOST=127.0.0.1 MONGO_PORT=27019 MONGO_USER=... MONGO_PASSWORD=... ./mvnw test
+
+# Perfil cloud contra temporales (las variables sustituyen a las de secretos.properties)
+SPRING_PROFILES_ACTIVE=cloud \
+  SPRING_DATASOURCE_URL='jdbc:postgresql://127.0.0.1:15433/asistente_mcp?sslmode=disable' \
+  YB_USER=mcp_user YB_PASSWORD=... SPRING_MONGODB_PROTOCOL=mongodb SPRING_MONGODB_PORT=27018 \
+  ATLAS_HOST=127.0.0.1 ATLAS_USER=... ATLAS_PASSWORD=... ./mvnw test
+```
 
 ### Expediente académico en PDF (no es tool MCP)
 
@@ -206,16 +421,7 @@ puede tener cero, uno o varios, y nunca se crean automáticamente.
 - Para adjuntarlo a un correo: `ReporteService.generarExpediente(boleta)` devuelve nombre, tipo y
   `byte[]` sin guardar nada.
 - Pruebas: `ReporteServiceTest`, `ExpedientePdfServiceTest` y `ReporteControllerTest` no usan bases.
-  `ReporteIntegracionTest` escribe, por lo que solo corre con `REPORTES_IT=true` contra un MySQL
-  **temporal** (puerto 3317) y un MongoDB **temporal** (otro puerto que no sea 27017), cargados con
-  `init.sql`, `seed.sql`, `scripts/corregir_acentos.sql`, `scripts/crear_tabla_archivos.sql`,
-  `init.js`, `seed.js` y un estudiante `T0001` sin historial ni inscripciones:
-
-  ```bash
-  REPORTES_IT=true MYSQL_PORT=3317 MYSQL_USER=... MYSQL_PASSWORD=... MYSQL_DATABASE=escuela \
-    MONGO_PORT=27018 MONGO_USER=... MONGO_PASSWORD=... MONGO_DATABASE=escuela \
-    ./mvnw test -Dtest=ReporteIntegracionTest
-  ```
+  `ReporteIntegracionTest` escribe; ver "Pruebas de integración".
 
 ### Correo (Gmail SMTP, no es tool MCP)
 
@@ -224,15 +430,14 @@ puede tener cero, uno o varios, y nunca se crean automáticamente.
 - Tras un registro exitoso por **REST** se envía un correo de bienvenida; si falla, el registro se
   conserva y el error queda en el log. El registro por la tool MCP no envía nada.
 - Credenciales en `mcp-server/secretos.properties` (excluido de git): `GMAIL_USER` y
-  `GMAIL_APP_PASSWORD` (contraseña de aplicación). Reiniciar tras cambiarlo. En Docker no se
-  configuran, así que ahí no se envían correos.
+  `GMAIL_APP_PASSWORD` (contraseña de aplicación). Reiniciar tras cambiarlo. En Docker llegan con
+  `--env-file mcp-server/secretos.properties`.
 - Nunca se envía a los dominios de `correo.dominios-bloqueados` (`alumno.mx`, el de los datos de
   ejemplo).
 - Errores: 400 `CORREO_DESTINATARIO_INVALIDO`, 404 estudiante, 502 `CORREO_AUTENTICACION` o
   `CORREO_NO_ENVIADO`, 503 `CORREO_NO_CONFIGURADO`.
 - Pruebas: el envío se simula y `src/test/resources/config/application.properties` impide usar
-  Gmail. `CorreoIntegracionTest` escribe, por lo que solo corre con `CORREO_IT=true` contra bases
-  temporales (como `ReporteIntegracionTest`, más el programa `TST` y el estudiante `T0001`).
+  Gmail. `CorreoIntegracionTest` escribe; ver "Pruebas de integración".
 
 ### Contrato MCP
 
@@ -277,7 +482,43 @@ MCP), rechazando antes cualquier palabra clave no prevista.
 4. Los decimales de `detalles` se devuelven como número.
 5. Una decisión con un argumento repetido se rechaza con el mensaje de decisión inválida.
 
-## Acentos en los datos de MySQL
+## Despliegue (decidido, todavía no realizado)
+
+Se publicará **exclusivamente el `mcp-server`** en Microsoft Azure App Service, inicialmente en el
+plan gratuito F1, con Java 21 y Gmail SMTP. No se publicarán el frontend, el `agent` ni Ollama.
+**Todavía no se ha creado ni desplegado nada en Azure.**
+
+## Limitaciones conocidas
+
+- La autenticación son dos tokens fijos: no hay usuarios, roles ni caducidad. `API_AUTH_TOKEN`
+  permite todas las operaciones REST. Swagger UI y `/v3/api-docs` son visibles sin token.
+- No hay endpoints para asignar materias a un grupo: un grupo nuevo queda sin materias. Salones,
+  horarios e inscripciones tampoco tienen CRUD.
+- Los usuarios de las bases en la nube son de solo lectura: hoy las escrituras fallan en `cloud`.
+- Los perfiles `local` y `cloud` no sincronizan sus datos.
+- YugabyteDB distingue mayúsculas y acentos; las consultas lo compensan solo en los casos
+  descritos en `scripts/yugabyte/README.md`. Los IDs nuevos tendrán saltos.
+- Plan gratuito de YugabyteDB: pocas conexiones (`max_connections` 13, compartidas con otro
+  proyecto del clúster), pausa por inactividad y sin respaldos.
+- Los permisos predeterminados de `PUBLIC` permiten que `mcp_user` se conecte a otras bases del
+  mismo clúster; no tiene permisos otorgados en ellas.
+- Algunas descripciones y el mensaje de baja de las tools MCP, y los esquemas JSON, aún dicen
+  "MySQL".
+- En el PDF, una fila de evaluaciones puede quedar separada de su materia al cambiar de página.
+- Eliminar un estudiante no borra sus documentos de MongoDB.
+- El modelo no siempre decide igual y a veces tarda cerca del límite de 100 s.
+
+## Actividades pendientes
+
+- [ ] Integrar la rama `integracion-cloud` en `main`
+- [ ] Pruebas de escritura controladas en la nube ([plan](PLAN_ETAPA_D.md), sin ejecutar)
+- [ ] Probar el envío de correo con el perfil `cloud`
+- [ ] Definir los tokens de la aplicación publicada
+- [ ] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública
+- [ ] Probar las 13 consultas con el modelo real
+- [ ] Entregables de Moodle (lista en el `README.md` raíz)
+
+## Acentos en los datos de MySQL (histórico, antes de la migración)
 
 Los datos que genera `seed.sql` quedan **doblemente codificados** (`IngenierÃ­a`). No es un fallo de
 Java ni de JSON: los bytes guardados son erróneos (`C383C2AD` en vez de `C3AD`). Se ven

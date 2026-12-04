@@ -13,7 +13,7 @@ import java.net.http.HttpResponse;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Prueba de integracion. Requiere MySQL y MongoDB en ejecucion. Solo hace
+ * Prueba de integracion. Requiere YugabyteDB y MongoDB disponibles. Solo hace
  * consultas y llamadas que se rechazan antes de escribir.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

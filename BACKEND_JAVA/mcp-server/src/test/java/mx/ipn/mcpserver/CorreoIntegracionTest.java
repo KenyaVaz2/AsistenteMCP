@@ -5,8 +5,10 @@ import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.mongodb.autoconfigure.MongoConnectionDetails;
 import org.springframework.mail.MailAuthenticationException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -24,12 +26,15 @@ import static org.mockito.Mockito.*;
 
 /**
  * Prueba de integracion del correo contra bases TEMPORALES, con el envio SIMULADO. ESCRIBE en la base.
- * Solo se ejecuta si CORREO_IT=true y MySQL temporal en el puerto 3317. Necesita el programa TST y
+ * Solo se ejecuta si CORREO_IT=true y YugabyteDB temporal en 127.0.0.1:15433. Necesita el programa TST y
  * el estudiante T0001 (con correo de un dominio no bloqueado).
  */
 @EnabledIfEnvironmentVariable(named = "CORREO_IT", matches = "true")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class CorreoIntegracionTest {
+
+    //YugabyteDB temporal (perfil cloud) o MySQL temporal (perfil local); nunca los puertos reales
+    private static final String BASE_TEMPORAL = "//127\\.0\\.0\\.1:(15433|13307)/";
 
     @Value("${local.server.port}")
     private int puerto;
@@ -40,6 +45,9 @@ class CorreoIntegracionTest {
     @Value("${spring.datasource.url}")
     private String urlBase;
 
+    @Autowired
+    private MongoConnectionDetails mongo;
+
     @MockitoBean
     private JavaMailSender mailSender;
 
@@ -48,7 +56,9 @@ class CorreoIntegracionTest {
 
     @BeforeEach
     void preparar() {
-        assertThat(urlBase).as("la prueba solo debe usar el MySQL temporal").contains(":3317/");
+        assertThat(urlBase).as("la prueba solo debe usar una base temporal").containsPattern(BASE_TEMPORAL);
+        assertThat(mongo.getConnectionString().getHosts()).as("la prueba no debe usar un MongoDB real")
+                .allMatch(servidor -> servidor.startsWith("127.0.0.1:") && !servidor.endsWith(":27017"));
         when(mailSender.createMimeMessage()).thenAnswer(llamada -> new MimeMessage((Session) null));
     }
 
