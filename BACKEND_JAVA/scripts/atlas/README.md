@@ -135,3 +135,9 @@ escribe un nombre, el permiso se limita a esa colección y las consultas fallan.
 Comprobado desde Spring Boot el 2026-12-03 (solo lectura): sin acciones de escritura ni de
 administración, 179,702 documentos y 19 índices, sin cambios después de las pruebas. La escritura
 (solo necesaria en `evaluaciones`) **todavía no se ha habilitado**.
+
+## Pruebas de escritura (2026-12-03)
+
+Para registrar evaluaciones, `mcp_user` tuvo `read` sobre `escuela` y un rol propio con la acción
+`insert` solo sobre `escuela.evaluaciones`. Se crearon 2 documentos de prueba, que se borraron con el
+administrador; las tres colecciones quedaron con el mismo SHA-256 que antes.

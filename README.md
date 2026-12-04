@@ -117,7 +117,7 @@ cd ../mcp-server && ./mvnw clean verify  # requiere las bases del perfil activo
 
 Actualizado el 3 de diciembre de 2026, con base en los requisitos del Segundo Avance.
 
-**Siguiente paso: pruebas de escritura controladas en la nube (pendientes de autorización).**
+**Siguiente paso: integrar `integracion-cloud` en `main` y preparar el despliegue.**
 
 ### Lo que ya está
 
@@ -138,8 +138,9 @@ Actualizado el 3 de diciembre de 2026, con base en los requisitos del Segundo Av
   (107 de `mcp-server`, incluidas las de integración, y 30 de `agent`)
 - [x] Migración a YugabyteDB (201,409 registros) y a MongoDB Atlas (179,702 documentos),
   verificadas y con referencias correctas
-- [x] Perfil `cloud` probado contra la nube en solo lectura (antes de integrar los catálogos y los
-  tokens): 26/26 con Java, 26/26 en Docker y 11/11 operaciones GET en Swagger UI
+- [x] Código integrado probado contra la nube, con escrituras controladas: CRUD de las cinco
+  entidades, 13 tools, autenticación, archivos, PDF, Swagger y un envío real de correo (127/127
+  comprobaciones); los datos originales quedaron idénticos
 - [x] Código en GitHub
 
 ### Cobertura actual de la API REST
@@ -164,10 +165,9 @@ También hay consultas de expediente, historial y carga académica.
 ### 1. Escritura en la nube
 
 - [x] Instancia de YugabyteDB, migración y perfiles `local` y `cloud`
-- [x] Conexión y consultas contra YugabyteDB y Atlas (solo lectura)
-- [ ] Habilitar los permisos mínimos de escritura
-- [ ] Probar altas, cambios y bajas de las cinco entidades, las 4 tools de escritura, archivos y
-  correo desde `cloud` ([plan](BACKEND_JAVA/PLAN_ETAPA_D.md))
+- [x] Pruebas de escritura controladas en la nube ([resultados](BACKEND_JAVA/PLAN_ETAPA_D.md))
+- [ ] Volver a conceder los permisos de escritura a `mcp_user` al desplegar (se retiraron al
+  terminar las pruebas)
 
 ### 2. API REST
 
@@ -178,6 +178,7 @@ También hay consultas de expediente, historial y carga académica.
 
 Decidido: publicar **solo el `mcp-server`** en Microsoft Azure App Service F1 con Java 21 y Gmail
 SMTP. El frontend, el `agent` y Ollama no se publican. **Todavía no se ha desplegado.**
+Procedimiento: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPLIEGUE_AZURE.md).
 
 - [ ] Crear la aplicación y configurar variables (incluidos los tokens) y certificado
 - [ ] Permitir las IP de salida de Azure en YugabyteDB y Atlas

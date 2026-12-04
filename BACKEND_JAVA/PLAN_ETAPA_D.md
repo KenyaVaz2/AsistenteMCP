@@ -1,8 +1,21 @@
-# Plan de la etapa D: pruebas de escritura controladas en la nube
+# Etapa D: pruebas de escritura controladas en la nube
 
-Actualizado el 2026-12-03 para el código integrado (migración a la nube + CRUD de catálogos y
-tokens Bearer del commit `892c2b0`). **Nada de este plan se ha ejecutado en la nube**: no se han
-concedido permisos ni se ha escrito en ninguna base remota. Requiere autorización.
+**Ejecutada el 2026-12-03** desde la rama `integracion-cloud`, con autorización.
+
+## Resultado
+
+- 127/127 comprobaciones (fases A a H de la sección 3, envío de correo y bajas finales) y 16/16
+  operaciones GET en Swagger UI, más 401 sin autorizar.
+- Permisos concedidos: los de la sección 1, sin secuencias. En Atlas, rol propio con `insert` solo
+  en `escuela.evaluaciones`.
+- Un solo correo real con el PDF adjunto, aceptado por Gmail SMTP. No se hizo la prueba opcional F4.
+- Limpieza: estudiantes, catálogos y archivos de prueba eliminados por la API; 2 evaluaciones de
+  prueba borradas en Atlas con el administrador; permisos de escritura de YugabyteDB retirados.
+- Datos originales: 10 tablas (filas, ID máximo y huella) y 3 colecciones (SHA-256) idénticos.
+- Después se decidió conservar el rol `insertar_evaluaciones` asignado en Atlas para el despliegue.
+- No se aplicaron los cambios opcionales sobre `PUBLIC` ni el límite de conexiones.
+
+Lo que sigue es el plan con el que se ejecutó.
 
 ## 0. Antes de empezar
 

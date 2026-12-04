@@ -82,7 +82,7 @@ conexiones, en `application-local.properties` y `application-cloud.properties`. 
 de bases **no se sincronizan**: lo que se guarda en una no aparece en la otra.
 
 Estado (2026-12-03): ambos perfiles probados contra bases temporales, y `cloud` probado además
-contra la nube **solo en lectura** (ver [Pruebas y resultados](#pruebas-y-resultados)).
+contra la nube, incluidas escrituras controladas (ver [Pruebas y resultados](#pruebas-y-resultados)).
 
 ### Credenciales del perfil `cloud`
 
@@ -110,7 +110,7 @@ Sin espacios alrededor del `=` ni comillas. En las contraseñas evita `$`, `\` y
   ```
 
   La escritura se habilita con `scripts/yugabyte/permisos_escritura_mcp_user.sql`
-  (**todavía no ejecutado en la nube**).
+  (se concedió para las pruebas del 2026-12-03 y se retiró al terminarlas).
 - **MongoDB Atlas:** en *Database Access* crea un usuario para la aplicación con el privilegio
   `read` sobre `escuela`, **dejando vacío el campo de colección** (si se escribe un nombre, el
   permiso queda limitado a esa colección). La escritura solo se necesita en `evaluaciones`. No
@@ -260,10 +260,28 @@ En el perfil `cloud` temporal, `mcp_user` tuvo solo los permisos de
 `scripts/yugabyte/permisos_escritura_mcp_user.sql` y, en MongoDB, lectura más inserción en
 `evaluaciones`. No se usó el modelo real de Ollama y no se envió ningún correo real.
 
+### Código integrado contra la nube, con escrituras controladas (2026-12-03)
+
+`mcp-server` en el equipo local (solo `127.0.0.1`) con el perfil `cloud`, usando registros de
+prueba identificables. Detalle y permisos: [PLAN_ETAPA_D.md](PLAN_ETAPA_D.md).
+
+| Prueba | Resultado |
+|---|---|
+| REST y `/mcp` sin token y con token incorrecto (401); tokens cruzados (403) | Correcto |
+| CRUD de estudiantes, profesores, materias, grupos y programas académicos, con duplicados y bajas rechazadas | Correcto |
+| 13 tools MCP (9 de consulta y 4 de escritura), con esquemas iguales a los JSON | Correcto |
+| Archivos: subir, listar, descargar (SHA-256 igual), eliminar y rechazos | Correcto |
+| Expediente PDF: generar, guardar y descargar | Correcto |
+| Correo real por Gmail SMTP con el PDF adjunto (un solo envío, aceptado por el servidor) | Correcto |
+| Total de comprobaciones | 127/127 |
+| Swagger UI con **Authorize**: 16 operaciones GET, y 401 sin autorizar | 16/16 |
+| Datos originales antes y después: 10 tablas (filas y huella) y 3 colecciones (SHA-256) | Idénticos |
+
+No se probó el chat con el modelo real contra la nube.
+
 ### Perfil `cloud` contra la nube, solo lectura (2026-12-03)
 
-Se hizo **antes** de integrar los catálogos y los tokens; no se ha repetido con el código
-integrado.
+Se hizo **antes** de integrar los catálogos y los tokens.
 
 | Prueba | Resultado |
 |---|---|
@@ -278,9 +296,7 @@ Los 15 GET incluyen tres casos que deben responder 404 y dos que comprueban que 
 minúsculas no importan. En el primer intento fallaron 9 pruebas porque el permiso del usuario de
 Atlas apuntaba a una sola colección inexistente; se corrigió en la consola y se repitió todo.
 
-**No se ha probado en la nube:** las 4 tools de escritura, el alta, cambio y baja de estudiantes,
-la subida y borrado de archivos, el guardado del PDF, el envío de correo y el chat con el modelo
-usando `cloud`. Las evidencias se guardan fuera del repositorio porque contienen datos.
+Las evidencias de ambas rondas se guardan fuera del repositorio porque contienen datos.
 
 ## Compilar y probar
 
@@ -487,6 +503,7 @@ MCP), rechazando antes cualquier palabra clave no prevista.
 Se publicará **exclusivamente el `mcp-server`** en Microsoft Azure App Service, inicialmente en el
 plan gratuito F1, con Java 21 y Gmail SMTP. No se publicarán el frontend, el `agent` ni Ollama.
 **Todavía no se ha creado ni desplegado nada en Azure.**
+Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
 
 ## Limitaciones conocidas
 
@@ -494,7 +511,8 @@ plan gratuito F1, con Java 21 y Gmail SMTP. No se publicarán el frontend, el `a
   permite todas las operaciones REST. Swagger UI y `/v3/api-docs` son visibles sin token.
 - No hay endpoints para asignar materias a un grupo: un grupo nuevo queda sin materias. Salones,
   horarios e inscripciones tampoco tienen CRUD.
-- Los usuarios de las bases en la nube son de solo lectura: hoy las escrituras fallan en `cloud`.
+- Hoy `mcp_user` es de solo lectura en YugabyteDB: las escrituras relacionales fallan en `cloud`
+  hasta volver a ejecutar `permisos_escritura_mcp_user.sql`.
 - Los perfiles `local` y `cloud` no sincronizan sus datos.
 - YugabyteDB distingue mayúsculas y acentos; las consultas lo compensan solo en los casos
   descritos en `scripts/yugabyte/README.md`. Los IDs nuevos tendrán saltos.
@@ -511,8 +529,9 @@ plan gratuito F1, con Java 21 y Gmail SMTP. No se publicarán el frontend, el `a
 ## Actividades pendientes
 
 - [ ] Integrar la rama `integracion-cloud` en `main`
-- [ ] Pruebas de escritura controladas en la nube ([plan](PLAN_ETAPA_D.md), sin ejecutar)
-- [ ] Probar el envío de correo con el perfil `cloud`
+- [x] Pruebas de escritura controladas en la nube y envío de correo ([resultados](PLAN_ETAPA_D.md))
+- [ ] Volver a conceder los permisos de escritura de YugabyteDB al desplegar (en Atlas el rol
+  `insertar_evaluaciones` se conserva)
 - [ ] Definir los tokens de la aplicación publicada
 - [ ] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública
 - [ ] Probar las 13 consultas con el modelo real
