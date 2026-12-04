@@ -1,46 +1,54 @@
 # Plan de la etapa D: pruebas de escritura controladas en la nube
 
-Preparado el 2026-12-03. **Nada de este plan se ha ejecutado**: no se han concedido permisos ni
-se ha escrito en ninguna base. Requiere autorización.
+Actualizado el 2026-12-03 para el código integrado (migración a la nube + CRUD de catálogos y
+tokens Bearer del commit `892c2b0`). **Nada de este plan se ha ejecutado en la nube**: no se han
+concedido permisos ni se ha escrito en ninguna base remota. Requiere autorización.
 
-Alcance: código local con la etapa C. Si antes se integra el commit `892c2b0` (autenticación y
-catálogos), hay que ampliar permisos y pruebas (ver el final).
+## 0. Antes de empezar
+
+- La integración debe estar autorizada y en `main`.
+- En `mcp-server/secretos.properties`: `API_AUTH_TOKEN` y `MCP_AUTH_TOKEN`, dos valores distintos
+  (`openssl rand -hex 32`). El archivo sigue con permisos `600` y fuera de git.
+- `mcp_user` en ambas bases; el administrador solo para conceder, retirar y limpiar.
+- Gmail vacío (`GMAIL_USER= GMAIL_APP_PASSWORD=`) en todas las fases menos la F.
+- IP actual permitida en las consolas de YugabyteDB Aeon y Atlas.
+- `mcp-server` en el equipo local con `SERVER_ADDRESS=127.0.0.1`; no se despliega nada.
 
 ## 1. Permisos mínimos
 
 ### YugabyteDB (`asistente_mcp`, usuario `mcp_user`)
 
-```sql
-GRANT INSERT, UPDATE, DELETE ON estudiantes TO mcp_user;  -- UPDATE tambien para SELECT ... FOR UPDATE
-GRANT INSERT, DELETE ON archivos TO mcp_user;
-```
+[`scripts/yugabyte/permisos_escritura_mcp_user.sql`](scripts/yugabyte/permisos_escritura_mcp_user.sql),
+ejecutado como `admin`:
 
-Secuencias `estudiantes_id_seq` y `archivos_id_seq`: las columnas son `IDENTITY` y en la prueba
-temporal se insertó sin permiso sobre ellas, así que **no se conceden de entrada**. Solo si una
-inserción falla por permiso:
+| Tabla | Permisos | Lo usa |
+|---|---|---|
+| `estudiantes` | `INSERT, UPDATE, DELETE` | REST y 3 tools de estudiante |
+| `profesores`, `materias`, `grupos`, `programas_academicos` | `INSERT, UPDATE, DELETE` | CRUD REST de catálogos |
+| `archivos` | `INSERT, DELETE` | Subir, guardar el PDF y borrar |
 
-```sql
-GRANT USAGE ON SEQUENCE estudiantes_id_seq, archivos_id_seq TO mcp_user;
-```
+`UPDATE` también es necesario para el bloqueo `SELECT ... FOR UPDATE`. **No se conceden permisos
+sobre secuencias**: en la base temporal, con exactamente estos permisos, pasaron la suite completa
+y las pruebas funcionales. `salones`, `horarios`, `inscripciones` y `grupos_materia` siguen en solo
+lectura.
 
-`permisos_escritura_mcp_user.sql` incluye ya ese `USAGE`; es la alternativa si se prefiere el
-script probado en la suite 100/100.
+Si se prefiere avanzar por partes, se concede primero `estudiantes` y `archivos` (fases B a G) y
+después los cuatro catálogos (fase H).
 
 Retiro al terminar:
 
 ```sql
-REVOKE INSERT, UPDATE, DELETE ON estudiantes FROM mcp_user;
+REVOKE INSERT, UPDATE, DELETE ON estudiantes, profesores, materias, grupos, programas_academicos FROM mcp_user;
 REVOKE INSERT, DELETE ON archivos FROM mcp_user;
-REVOKE USAGE ON SEQUENCE estudiantes_id_seq, archivos_id_seq FROM mcp_user;
 ```
 
 ### MongoDB Atlas (base `escuela`)
 
-La aplicación solo **inserta** en `evaluaciones`. `historial_academico` solo se lee y
-`trayectoria_academica` no se usa.
+La aplicación solo **inserta** en `evaluaciones`. Los catálogos nuevos no usan MongoDB.
 
 - Mínimo: conservar `read` sobre `escuela` y añadir un rol personalizado con la acción `insert`
-  sobre `escuela.evaluaciones`. Falta confirmar en la consola que el plan gratuito lo permite.
+  sobre `escuela.evaluaciones`. Este conjunto se probó en un MongoDB temporal. Falta confirmar en
+  la consola que el plan gratuito permite el rol.
 - Alternativa: privilegio `readWrite` sobre la base `escuela`, colección `evaluaciones` (más
   amplio: permite actualizar y borrar en esa colección).
 - Retiro: quitar el rol o privilegio añadido.
@@ -64,13 +72,12 @@ La aplicación solo **inserta** en `evaluaciones`. `historial_academico` solo se
 
 - **No es posible** impedir que `mcp_user` se conecte a `gestion_eventos_7cm2` sin cambiar los
   permisos de esa base: lo concedido a `PUBLIC` no se puede negar a un solo rol. Se deja igual y
-  se documenta. No se revisaron sus tablas; su responsable puede comprobar, en solo lectura,
-  `SELECT * FROM information_schema.role_table_grants WHERE grantee = 'PUBLIC'
-  AND table_schema NOT IN ('pg_catalog','information_schema');`
+  se documenta.
 
 ## 2. Registros de prueba
 
-Comprobado en solo lectura: no existen boletas `PRUEBAD…` ni teléfonos `000000D…`.
+Solo se crean, modifican y borran estos registros. **Ningún registro original se modifica ni se
+intenta borrar**: las bajas rechazadas por dependencias se prueban con registros de prueba.
 
 | | Estudiante A (REST) | Estudiante B (tool MCP) |
 |---|---|---|
@@ -80,21 +87,32 @@ Comprobado en solo lectura: no existen boletas `PRUEBAD…` ni teléfonos `00000
 | teléfono | `000000D001` | `000000D002` |
 | programa | `ISC` | `ISC` |
 
+| Catálogo | Identificador | Datos |
+|---|---|---|
+| Programa académico | `PRUEBAD-PRG` | nombre `PRUEBA ETAPA D Programa`, 100 créditos |
+| Materia | `PRUEBAD-MAT` | nombre `PRUEBA ETAPA D Materia`, 1 crédito, semestre 1, programa `PRUEBAD-PRG` |
+| Profesor | `PRUEBAD-EMP` | nombre `PRUEBA ETAPA D Profesor`, `prueba.profesor@alumno.mx`, teléfono `000000D101` |
+| Grupo | `PRUEBAD-GRP`, periodo `2026-2` | semestre 1 |
+
+- Antes de crear nada se comprueba en solo lectura que ninguna de estas boletas, claves, correos o
+  teléfonos existe. Las boletas y teléfonos de estudiantes ya se comprobaron en la etapa C; los
+  identificadores de catálogos, todavía no.
 - `alumno.mx` está bloqueado para envíos, así que un alta no puede mandar correo por accidente.
 - Evaluación (una para A por REST y otra para B por tool): `grupoMateriaId` 25, `materiaId` 9,
   `grupoId` 7, `profesorId` 43, `periodo` `2026-2`, `intento` 1, un componente `OTRO` llamado
   `PRUEBA ETAPA D`, calificación 10.
 - Archivos: un PDF y un PNG pequeños llamados `prueba_etapa_d.*`, un `.txt` y un PDF de más de
   10 MB (los dos últimos deben rechazarse).
-- No se modifica ni se borra ningún registro original.
 
 ## 3. Pruebas y resultados esperados
 
-Gmail permanece vacío en todos los pasos excepto en la fase F.
+Todas las llamadas REST llevan `API_AUTH_TOKEN`; las de `/mcp`, `MCP_AUTH_TOKEN`.
 
 | # | Prueba | Esperado |
 |---|---|---|
-| A1 | Antes de escribir: conteos, huella de las filas originales (solo lectura) y `dbHash` de Atlas | Guardados |
+| A1 | Antes de escribir: conteos, huella de las filas originales (solo lectura), `dbHash` de Atlas e identificadores libres | Guardados |
+| A2 | REST y `/mcp` sin token y con token inválido | 401 |
+| A3 | Token MCP en la API; token académico en `/mcp` | 403 |
 | B1 | `POST /estudiantes/registrarEstudiante` (A) | 201 |
 | B2 | Repetir B1 | 409 `BOLETA_DUPLICADA` |
 | B3 | Alta `PRUEBAD003` con el teléfono de A | 409 `TELEFONO_DUPLICADO`; no se crea |
@@ -102,7 +120,7 @@ Gmail permanece vacío en todos los pasos excepto en la fase F.
 | B5 | `PATCH` de A sin campos | 400 `SIN_CAMPOS` |
 | C1 | Tool `registrar_estudiante` (B) | `exito: true` |
 | C2 | Tool `actualizar_estudiante` (B, nombre) | `exito: true` |
-| C3 | Tool `registrar_evaluacion` (B) | Devuelve el documento |
+| C3 | Tool `registrar_evaluacion` (B) | `exito: true` |
 | C4 | Repetir C3 | `exito: false`, `DUPLICADO` |
 | C5 | `POST /evaluaciones/registrarEvaluacion` (A) | 201 |
 | D1 | Subir PDF y PNG a A | 201 cada uno |
@@ -118,12 +136,23 @@ Gmail permanece vacío en todos los pasos excepto en la fase F.
 | F4 | Opcional: alta REST de `PRUEBAD003` con tu dirección | 201 y correo de bienvenida |
 | G1 | Las 9 tools de consulta, más `consultar_evaluaciones` de B | Correctas |
 | G2 | Tool `eliminar_estudiante` (B) | `exito: true`; `consultar_estudiante` vacío |
+| H1 | `POST` del programa, la materia, el profesor y el grupo de prueba | 201 con `Location` |
+| H2 | Repetir cada alta con el identificador en minúsculas | 409 |
+| H3 | `GET` de cada uno en minúsculas y listados paginados | 200 |
+| H4 | `PUT` de cada uno | 200 y cambio visible |
+| H5 | `PUT` con un identificador distinto al de la URL | 400 `IDENTIFICADOR_INMUTABLE` |
+| H6 | `DELETE` del programa mientras tiene la materia | 409 `PROGRAMA_ACADEMICO_CON_DEPENDENCIAS` |
+| H7 | `DELETE` de grupo, profesor, materia y programa, en ese orden | 204 y después 404 |
 
-Con C1, C2, C3 y G2 quedan probadas las 4 tools de escritura; con G1, las 13.
+Con C1, C2, C3 y G2 quedan probadas las 4 tools de escritura; con G1, las 13. Con B, G2 y H, el
+CRUD de las cinco entidades. Las bajas rechazadas de grupo, profesor y materia con dependencias no
+se prueban en la nube (exigirían apuntar a registros originales o permisos sobre
+`grupos_materia`); ya están probadas en las bases temporales.
 
 ## 4. Limpieza
 
-1. Borrar por la API los archivos de A y después A (`DELETE`, 200). Borrar `PRUEBAD003` si se creó.
+1. Borrar por la API los archivos de A y después A (`DELETE`, 200). Borrar `PRUEBAD003` si se creó
+   y cualquier catálogo de prueba que quede.
 2. Atlas: el usuario de la aplicación no puede borrar. Con el administrador, filtrar por los dos
    `estudiante_id` de prueba y `evaluaciones.nombre = "PRUEBA ETAPA D"`; contar (debe dar 2),
    borrar y contar de nuevo (0). **Requiere autorización expresa.**
@@ -136,23 +165,22 @@ los datos originales se pueden regenerar con el respaldo local y `seed_yugabyte.
 
 ## 5. Evidencias
 
-En la carpeta de evidencias fuera del repositorio: petición y respuesta de cada paso, huellas
-antes y después, log de la aplicación, capturas de Swagger y captura del correo recibido (la tomas
-tú).
+En la carpeta de evidencias fuera del repositorio: petición y respuesta de cada paso (**sin la
+cabecera `Authorization`**), huellas antes y después, log de la aplicación, capturas de Swagger
+(sin que se vea el token en el `curl` que muestra) y captura del correo recibido (la tomas tú).
 
 ## 6. Protección de la API publicada
 
-| Opción | Código | Ventaja | Límite |
-|---|---|---|---|
-| Token Bearer del commit `892c2b0` | Ya escrito | Sin login ni JWT; protege REST y `/mcp`; botón *Authorize* en Swagger | Hay que integrarlo y probarlo |
-| Restricción de acceso por IP de App Service | Ninguno | Sin cambios en la aplicación | Falta confirmar en el portal que F1 la admite; tu IP y la del docente cambian |
+Queda resuelta por los tokens Bearer ya integrados. Al preparar el despliegue:
 
-## 7. Si se integra el commit `892c2b0`
-
-- Conflictos con los cambios locales: `README.md`, `BACKEND_JAVA/README.md` y
-  `GrupoDAO`, `MateriaDAO`, `ProfesorDAO`, `ProgramaAcademicoDAO`.
-- Sus consultas nuevas comparan texto tal cual; en YugabyteDB distinguirían mayúsculas. Habría
-  que usar `sin_mayusculas`.
-- Altas, cambios y bajas de profesores, materias, grupos y programas requerirían más permisos de
-  escritura y más casos de prueba, a definir al revisar sus servicios.
-- Habría que definir `API_AUTH_TOKEN` y `MCP_AUTH_TOKEN` y repetir la suite en bases temporales.
+- Definir `API_AUTH_TOKEN` y `MCP_AUTH_TOKEN` en la configuración de App Service, con valores
+  nuevos, distintos de los de desarrollo. No van en el repositorio ni en la imagen.
+- Activar *HTTPS Only*: el token viaja en cada petición.
+- Saber qué protege y qué no: `API_AUTH_TOKEN` permite todo, incluidas las bajas y el envío de
+  correo; no hay usuarios, roles ni caducidad. `/mcp` queda en internet protegido solo por
+  `MCP_AUTH_TOKEN`. Swagger UI y `/v3/api-docs` son visibles sin token.
+- La lista de entregables pide usuario y contraseña de prueba si hay autenticación: aquí se
+  entregaría `API_AUTH_TOKEN`. **Conviene confirmarlo con el docente.** Cambiar el token al
+  terminar la evaluación.
+- Opcional y sin código: además, restringir por IP en App Service (falta confirmar en el portal
+  que F1 lo admite).

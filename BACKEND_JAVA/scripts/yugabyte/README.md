@@ -109,9 +109,9 @@ conexión: habrá saltos. No se reutilizan ni cambian IDs existentes.
 `mcp_user` se creó en la nube con `crear_mcp_user.sql`: sin superusuario, sin crear bases ni roles,
 límite de 10 conexiones, `SELECT` en las 10 tablas y ningún permiso de escritura. Ya tiene
 contraseña (se asigna con `\password mcp_user`; no queda escrita en ningún script). `permisos_escritura_mcp_user.sql` **no se ha ejecutado en la
-nube**. Concede `INSERT, UPDATE, DELETE` en `estudiantes`, `INSERT, DELETE` en `archivos` y
-`USAGE` en sus dos secuencias (en la prueba temporal, insertar en una columna `IDENTITY` funcionó
-aun sin el permiso de secuencia).
+nube**. Concede `INSERT, UPDATE, DELETE` en `estudiantes`, `profesores`, `materias`, `grupos` y
+`programas_academicos`, e `INSERT, DELETE` en `archivos`. No concede permisos sobre secuencias:
+insertar en una columna `IDENTITY` no los requiere (comprobado en temporal).
 
 ## Spring Boot: perfiles `local` y `cloud` (2026-12-03)
 
@@ -123,6 +123,14 @@ Pruebas contra contenedores temporales:
   diferencias solo en el `id` de un registro temporal creado por separado en cada base; 14
   operaciones de escritura con el mismo resultado.
 - El bloqueo `FOR UPDATE` por boleta usa `ux_estudiantes_boleta_ci`.
+
+## Código integrado con los catálogos (2026-12-03)
+
+- Las consultas de los catálogos, incluidas las que bloquean la fila antes de cambiarla o borrarla,
+  usan `sin_mayusculas`: en ambas bases las claves se encuentran y se consideran duplicadas sin
+  distinguir mayúsculas.
+- Suite de `mcp-server`: 107/107 en `cloud` temporal, con los permisos de `crear_mcp_user.sql` y
+  `permisos_escritura_mcp_user.sql`, y 107/107 en `local`. `agent`: 30/30.
 
 ## Prueba contra la nube, solo lectura (2026-12-03)
 
