@@ -117,7 +117,11 @@ cd ../mcp-server && ./mvnw clean verify  # requiere las bases del perfil activo
 
 Actualizado el 3 de diciembre de 2026, con base en los requisitos del Segundo Avance.
 
-**Siguiente paso: desplegar el `mcp-server` en Azure (procedimiento ya preparado).**
+Las etapas de desarrollo, migración, integración y pruebas contra las bases en la nube están
+concluidas e integradas en `main`.
+
+**Siguiente paso: desplegar el `mcp-server` en Azure (procedimiento ya preparado). Está pospuesto
+temporalmente por un problema de autenticación con la cuenta institucional.**
 
 ### Lo que ya está
 
@@ -177,7 +181,8 @@ También hay consultas de expediente, historial y carga académica.
 ### 3. Despliegue
 
 Decidido: publicar **solo el `mcp-server`** en Microsoft Azure App Service F1 con Java 21 y Gmail
-SMTP. El frontend, el `agent` y Ollama no se publican. **Todavía no se ha desplegado.**
+SMTP. El frontend, el `agent` y Ollama no se publican. **Todavía no se ha desplegado** (pospuesto
+temporalmente).
 Procedimiento: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPLIEGUE_AZURE.md).
 
 - [ ] Crear la aplicación y configurar variables (incluidos los tokens) y certificado

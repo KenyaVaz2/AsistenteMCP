@@ -2,7 +2,8 @@
 
 Se publica **solo el `mcp-server`**: Linux, Java 21, Java SE, un JAR, perfil `cloud`
 (YugabyteDB y MongoDB Atlas), Gmail SMTP, tokens Bearer, HTTPS obligatorio y Swagger UI. No se
-publican el frontend, el `agent` ni Ollama. **Estado: preparado; todavía no desplegado.**
+publican el frontend, el `agent` ni Ollama. **Estado: preparado; todavía no desplegado (pospuesto
+temporalmente por un problema de autenticación con la cuenta institucional).**
 
 En los comandos, `<GRUPO>` es el grupo de recursos y `<APP>` el nombre de la aplicación.
 

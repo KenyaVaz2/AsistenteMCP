@@ -502,7 +502,8 @@ MCP), rechazando antes cualquier palabra clave no prevista.
 
 Se publicará **exclusivamente el `mcp-server`** en Microsoft Azure App Service, inicialmente en el
 plan gratuito F1, con Java 21 y Gmail SMTP. No se publicarán el frontend, el `agent` ni Ollama.
-**Todavía no se ha creado ni desplegado nada en Azure.**
+**Todavía no se ha creado ni desplegado nada en Azure**: se pospuso temporalmente por un problema
+de autenticación con la cuenta institucional.
 Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
 
 ## Limitaciones conocidas
