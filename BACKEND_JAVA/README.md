@@ -563,7 +563,7 @@ Para regenerar la guía en PDF (requiere Google Chrome): `python3 docs/guia/gene
 - [x] Generar tokens nuevos para la aplicación publicada (fuera del repositorio)
 - [x] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública en solo lectura
 - [x] Probar escritura, archivos y correo desde la URL pública (2026-12-05, 16/16)
-- [ ] Confirmar la recepción del correo de Azure y tomar la captura
+- [x] Correo de Azure recibido y captura tomada (2026-12-05)
 - [x] Pantalla **Reportes** en el frontend para descargar y enviar el expediente en PDF
 - [ ] Retirar los permisos de escritura y cambiar el token al terminar la evaluación
 - [ ] Probar las 13 consultas con el modelo real
