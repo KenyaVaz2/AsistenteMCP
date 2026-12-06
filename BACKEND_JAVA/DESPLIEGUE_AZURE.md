@@ -2,10 +2,32 @@
 
 Se publica **solo el `mcp-server`**: Linux, Java 21, Java SE, un JAR, perfil `cloud`
 (YugabyteDB y MongoDB Atlas), Gmail SMTP, tokens Bearer, HTTPS obligatorio y Swagger UI. No se
-publican el frontend, el `agent` ni Ollama. **Estado: preparado; todavía no desplegado (pospuesto
-temporalmente por un problema de autenticación con la cuenta institucional).**
+publican el frontend, el `agent` ni Ollama. **Estado: desplegado el 2026-12-05 en Chile Central.**
 
 En los comandos, `<GRUPO>` es el grupo de recursos y `<APP>` el nombre de la aplicación.
+
+## Despliegue realizado (2026-12-05)
+
+| Dato | Valor |
+|---|---|
+| URL | <https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net> |
+| Swagger UI | <https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html> |
+| Región | **Chile Central** |
+| Aplicación / grupo / plan | `asistentemcp` / `rg-asistente-mcp` / `plan-asistente-mcp` (F1) |
+| Entorno | Linux, Java 21, Java SE; HTTPS obligatorio |
+
+Hecho: pasos 1 a 7. IP de salida agregadas en YugabyteDB y Atlas (31). Arranque con perfil `cloud`
+en el puerto 80 en unos 20 s. Pruebas públicas de solo lectura: **16/16** (incluidas las 13 tools y
+un PDF de 116 KB). Permisos de escritura de YugabyteDB activos desde el 2026-12-04.
+**Pendiente:** pasos 9 y 10 (escritura, archivos y correo desde Azure; evidencias).
+
+Incidencias:
+
+- **East US** fue rechazada por la directiva de regiones de la suscripción. Las permitidas se ven en
+  el portal, en **Directiva → Tareas**.
+- **North Central US** tenía cuota 0 de instancias F1; **Chile Central** sí permitió crearla.
+- La carga de `root.crt` sin un JAR previo deja el comando en `Starting the site`, aunque el archivo
+  sí se copia (se ve en el registro). El JAR se subió con `--async true`.
 
 ## Reparto
 
@@ -169,7 +191,7 @@ En el navegador: `https://<DOMINIO>/swagger-ui/index.html` → **Authorize** →
 | Atlas | `read` en `escuela` y el rol `insertar_evaluaciones` (`insert` en `evaluaciones`). **Ya asignado y se conserva** |
 | YugabyteDB | `SELECT` en las 10 tablas; `INSERT`, `UPDATE`, `DELETE` en `estudiantes`, `profesores`, `materias`, `grupos`, `programas_academicos`; `INSERT`, `DELETE` en `archivos` |
 
-YugabyteDB hoy está en solo lectura. Para restablecer la escritura (requiere las líneas
+Para conceder la escritura en YugabyteDB (requiere las líneas
 `# YB_ADMIN_USER=` y `# YB_ADMIN_PASSWORD=` en `secretos.properties`):
 
 ```bash

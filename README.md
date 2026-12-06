@@ -33,6 +33,16 @@ Detalle en [BACKEND_JAVA/README.md](BACKEND_JAVA/README.md): las
 [resultados de pruebas](BACKEND_JAVA/README.md#pruebas-y-resultados) y
 [limitaciones](BACKEND_JAVA/README.md#limitaciones-conocidas).
 
+## API publicada
+
+El `mcp-server` está desplegado en Microsoft Azure App Service (plan F1, **región Chile Central**):
+
+- Swagger UI: <https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html>
+- La API exige un token Bearer, que se entrega por separado (no está en el repositorio).
+
+**Guía técnica en PDF** (arquitectura, bases de datos, nube, pruebas de uso y apoyo para el
+informe): [BACKEND_JAVA/docs/Guia_AsistenteMCP.pdf](BACKEND_JAVA/docs/Guia_AsistenteMCP.pdf).
+
 ## Estructura
 
 | Carpeta | Contenido |
@@ -40,6 +50,7 @@ Detalle en [BACKEND_JAVA/README.md](BACKEND_JAVA/README.md): las
 | `BACKEND_JAVA/agent` | Servicio del chat |
 | `BACKEND_JAVA/mcp-server` | Servidor MCP y API REST |
 | `BACKEND_JAVA/compose.yaml` | Levanta todo el sistema |
+| `BACKEND_JAVA/docs` | Guía técnica en PDF y su generador |
 | `proyectoBackend/poc-mpc/frontend` | Frontend React |
 | `proyectoBackend/poc-mpc/db` | Scripts de creación y datos de MySQL y MongoDB |
 | `proyectoBackend/poc-mpc/docs` | Documentación del sistema y de la base de datos |
@@ -115,13 +126,14 @@ cd ../mcp-server && ./mvnw clean verify  # requiere las bases del perfil activo
 
 ## Estado del proyecto
 
-Actualizado el 3 de diciembre de 2026, con base en los requisitos del Segundo Avance.
+Actualizado el 5 de diciembre de 2026, con base en los requisitos del Segundo Avance.
 
 Las etapas de desarrollo, migración, integración y pruebas contra las bases en la nube están
-concluidas e integradas en `main`.
+concluidas e integradas en `main`. El 5 de diciembre se desplegó el `mcp-server` en Azure y pasó las
+pruebas públicas de solo lectura (16/16).
 
-**Siguiente paso: desplegar el `mcp-server` en Azure (procedimiento ya preparado). Está pospuesto
-temporalmente por un problema de autenticación con la cuenta institucional.**
+**Siguiente paso: probar escritura, archivos y correo desde la URL pública y reunir las
+evidencias.**
 
 ### Lo que ya está
 
@@ -145,6 +157,8 @@ temporalmente por un problema de autenticación con la cuenta institucional.**
 - [x] Código integrado probado contra la nube, con escrituras controladas: CRUD de las cinco
   entidades, 13 tools, autenticación, archivos, PDF, Swagger y un envío real de correo (127/127
   comprobaciones); los datos originales quedaron idénticos
+- [x] Despliegue del `mcp-server` en Azure App Service F1 (Chile Central)
+- [x] Guía técnica en PDF
 - [x] Código en GitHub
 
 ### Cobertura actual de la API REST
@@ -170,8 +184,8 @@ También hay consultas de expediente, historial y carga académica.
 
 - [x] Instancia de YugabyteDB, migración y perfiles `local` y `cloud`
 - [x] Pruebas de escritura controladas en la nube ([resultados](BACKEND_JAVA/PLAN_ETAPA_D.md))
-- [ ] Volver a conceder los permisos de escritura a `mcp_user` al desplegar (se retiraron al
-  terminar las pruebas)
+- [x] Permisos de escritura de `mcp_user` concedidos de nuevo (2026-12-04)
+- [ ] Retirar esos permisos y cambiar el token al terminar la evaluación
 
 ### 2. API REST
 
@@ -180,14 +194,15 @@ También hay consultas de expediente, historial y carga académica.
 
 ### 3. Despliegue
 
-Decidido: publicar **solo el `mcp-server`** en Microsoft Azure App Service F1 con Java 21 y Gmail
-SMTP. El frontend, el `agent` y Ollama no se publican. **Todavía no se ha desplegado** (pospuesto
-temporalmente).
-Procedimiento: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPLIEGUE_AZURE.md).
+Publicado **solo el `mcp-server`** en Microsoft Azure App Service F1 (Chile Central) con Java 21 y
+Gmail SMTP. El frontend, el `agent` y Ollama no se publican.
+Procedimiento y resultado: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPLIEGUE_AZURE.md).
 
-- [ ] Crear la aplicación y configurar variables (incluidos los tokens) y certificado
-- [ ] Permitir las IP de salida de Azure en YugabyteDB y Atlas
-- [ ] Obtener la URL pública y probarla
+- [x] Crear la aplicación y configurar variables (incluidos los tokens) y certificado
+- [x] Permitir las IP de salida de Azure en YugabyteDB y Atlas
+- [x] Obtener la [URL pública](https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html) y probarla en solo lectura (16/16)
+- [ ] Probar desde la URL pública la escritura, los archivos y el envío de correo
+- [ ] Botón en el frontend para enviar el expediente en PDF por correo
 
 ### 4. Pruebas por completar
 
@@ -204,5 +219,5 @@ Procedimiento: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPLIEGUE_AZURE.
 - [ ] Enlace al código fuente (si el repositorio es privado, dar acceso al docente)
 - [ ] Documento con las credenciales de la base de datos en la nube
   (**no subirlo a Git**)
-- [ ] URL del API desplegada y credencial de prueba: la API usa un token (`API_AUTH_TOKEN`), no
+- [ ] [URL del API desplegada](#api-publicada) (lista) y credencial de prueba: la API usa un token (`API_AUTH_TOKEN`), no
   usuario y contraseña; confirmar con el docente que es suficiente

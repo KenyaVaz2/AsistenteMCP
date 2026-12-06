@@ -14,7 +14,7 @@ scripts de las bases de datos locales están en `../proyectoBackend/poc-mpc`.
   [Pruebas y resultados](#pruebas-y-resultados)
 - [API REST y Swagger](#api-rest-y-swagger) · [Archivos](#archivos-de-estudiantes-no-son-tools-mcp) ·
   [PDF](#expediente-académico-en-pdf-no-es-tool-mcp) · [Correo](#correo-gmail-smtp-no-es-tool-mcp)
-- [Despliegue](#despliegue-decidido-todavía-no-realizado) ·
+- [Despliegue en Azure](#despliegue-en-azure) · [Guía en PDF](docs/Guia_AsistenteMCP.pdf) ·
   [Limitaciones](#limitaciones-conocidas) · [Pendientes](#actividades-pendientes)
 
 ## Arquitectura
@@ -498,13 +498,25 @@ MCP), rechazando antes cualquier palabra clave no prevista.
 4. Los decimales de `detalles` se devuelven como número.
 5. Una decisión con un argumento repetido se rechaza con el mensaje de decisión inválida.
 
-## Despliegue (decidido, todavía no realizado)
+## Despliegue en Azure
 
-Se publicará **exclusivamente el `mcp-server`** en Microsoft Azure App Service, inicialmente en el
-plan gratuito F1, con Java 21 y Gmail SMTP. No se publicarán el frontend, el `agent` ni Ollama.
-**Todavía no se ha creado ni desplegado nada en Azure**: se pospuso temporalmente por un problema
-de autenticación con la cuenta institucional.
+Desde el 2026-12-05 está publicado **exclusivamente el `mcp-server`** en Microsoft Azure App
+Service. No se publican el frontend, el `agent` ni Ollama.
+
+| Dato | Valor |
+|---|---|
+| URL | <https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net> |
+| Swagger UI | <https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html> |
+| Región | Chile Central |
+| Plan | F1 (gratuito), Linux, Java 21 (Java SE) |
+| Aplicación / grupo de recursos | `asistentemcp` / `rg-asistente-mcp` |
+| Pruebas públicas de solo lectura | 16/16 (2026-12-05) |
+
+La API y `/mcp` exigen los tokens propios de Azure, distintos de los locales y fuera del
+repositorio. Escritura, archivos y correo desde Azure están pendientes de probar.
 Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
+
+Para regenerar la guía en PDF (requiere Google Chrome): `python3 docs/guia/generar.py`.
 
 ## Limitaciones conocidas
 
@@ -512,8 +524,9 @@ Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
   permite todas las operaciones REST. Swagger UI y `/v3/api-docs` son visibles sin token.
 - No hay endpoints para asignar materias a un grupo: un grupo nuevo queda sin materias. Salones,
   horarios e inscripciones tampoco tienen CRUD.
-- Hoy `mcp_user` es de solo lectura en YugabyteDB: las escrituras relacionales fallan en `cloud`
-  hasta volver a ejecutar `permisos_escritura_mcp_user.sql`.
+- La escritura relacional en `cloud` depende de que `mcp_user` tenga los permisos de
+  `permisos_escritura_mcp_user.sql` (concedidos el 2026-12-04; retirarlos tras la evaluación).
+- El frontend no tiene botón para enviar el expediente por correo; se hace por la API REST.
 - Los perfiles `local` y `cloud` no sincronizan sus datos.
 - YugabyteDB distingue mayúsculas y acentos; las consultas lo compensan solo en los casos
   descritos en `scripts/yugabyte/README.md`. Los IDs nuevos tendrán saltos.
@@ -531,10 +544,13 @@ Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
 
 - [x] Integrar la rama `integracion-cloud` en `main`
 - [x] Pruebas de escritura controladas en la nube y envío de correo ([resultados](PLAN_ETAPA_D.md))
-- [ ] Volver a conceder los permisos de escritura de YugabyteDB al desplegar (en Atlas el rol
+- [x] Volver a conceder los permisos de escritura de YugabyteDB (2026-12-04; en Atlas el rol
   `insertar_evaluaciones` se conserva)
 - [x] Generar tokens nuevos para la aplicación publicada (fuera del repositorio)
-- [ ] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública
+- [x] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública en solo lectura
+- [ ] Probar escritura, archivos y correo desde la URL pública
+- [ ] Botón en el frontend para enviar el expediente en PDF
+- [ ] Retirar los permisos de escritura y cambiar el token al terminar la evaluación
 - [ ] Probar las 13 consultas con el modelo real
 - [ ] Entregables de Moodle (lista en el `README.md` raíz)
 
