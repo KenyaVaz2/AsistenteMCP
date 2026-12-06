@@ -1,5 +1,5 @@
-# Stack completo con el backend Java. Reutiliza los scripts de bases de datos, el
-# frontend y el .env del proyecto original (sin modificarlo). El mcp-server usa el
+# Stack completo con el backend Java y el frontend de ./frontend. Reutiliza los scripts
+# de bases de datos y el .env del proyecto original (sin modificarlo). El mcp-server usa el
 # perfil "local" (MySQL y MongoDB de este archivo) salvo que se indique
 # SPRING_PROFILES_ACTIVE=cloud (YugabyteDB y MongoDB Atlas).
 #
@@ -188,7 +188,7 @@ services:
 
   frontend:
     build:
-      context: ../proyectoBackend/poc-mpc/frontend
+      context: ./frontend
       dockerfile: Dockerfile
     restart: unless-stopped
 
@@ -197,6 +197,8 @@ services:
 
     depends_on:
       agent:
+        condition: service_started
+      mcp-server:
         condition: service_started
 
     networks:

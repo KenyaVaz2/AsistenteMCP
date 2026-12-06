@@ -1,7 +1,7 @@
 # Backend Java del chatbot académico
 
-Servicios `mcp-server` y `agent` en Java 21 + Spring Boot 4.2.0. El frontend y los
-scripts de las bases de datos locales están en `../proyectoBackend/poc-mpc`.
+Servicios `mcp-server` y `agent` en Java 21 + Spring Boot 4.2.0, y el frontend en `frontend/`.
+Los scripts de las bases de datos locales están en `../proyectoBackend/poc-mpc`.
 
 ## Contenido
 
@@ -141,6 +141,20 @@ El esquema, la carga y las diferencias con MySQL están en
 [`scripts/yugabyte/README.md`](scripts/yugabyte/README.md); la copia en Atlas, en
 [`scripts/atlas/README.md`](scripts/atlas/README.md).
 
+## Frontend
+
+`frontend/` es una copia de `../proyectoBackend/poc-mpc/frontend` (el original no se modifica) con
+la pantalla **Reportes** (menú lateral): se escribe una boleta y se puede **Descargar PDF** o
+**Enviar por correo**, con confirmación previa. No pasa por el `agent` ni por el modelo.
+
+nginx reenvía al `mcp-server` únicamente `/reportes-api/estudiantes/{boleta}/reporte` y
+`/reportes-api/estudiantes/{boleta}/enviarExpediente`, con el mismo `API_AUTH_TOKEN` del chat
+(en `npm run dev` lo hace el proxy de Vite hacia `localhost:5000`). Funciona con el sistema local,
+en cualquiera de los dos perfiles; no se conecta a la URL de Azure.
+
+Probado el 2026-12-05 en contenedores temporales (bases desechables y SMTP falso): 15/15 en Chrome;
+sin token 401 y otras rutas bloqueadas.
+
 ## Ejecutar todo con Docker
 
 Desde esta carpeta:
@@ -181,7 +195,7 @@ export API_AUTH_TOKEN=... MCP_AUTH_TOKEN=...
 cd agent && ./mvnw spring-boot:run
 
 # 4. Frontend con Vite (puerto 5173), opcional
-cd ../proyectoBackend/poc-mpc/frontend && npm ci && npm run dev
+cd frontend && npm ci && npm run dev
 ```
 
 El `mcp-server` lee las credenciales de variables de entorno o de
@@ -526,7 +540,6 @@ Para regenerar la guía en PDF (requiere Google Chrome): `python3 docs/guia/gene
   horarios e inscripciones tampoco tienen CRUD.
 - La escritura relacional en `cloud` depende de que `mcp_user` tenga los permisos de
   `permisos_escritura_mcp_user.sql` (concedidos el 2026-12-04; retirarlos tras la evaluación).
-- El frontend no tiene botón para enviar el expediente por correo; se hace por la API REST.
 - Los perfiles `local` y `cloud` no sincronizan sus datos.
 - YugabyteDB distingue mayúsculas y acentos; las consultas lo compensan solo en los casos
   descritos en `scripts/yugabyte/README.md`. Los IDs nuevos tendrán saltos.
@@ -549,7 +562,7 @@ Para regenerar la guía en PDF (requiere Google Chrome): `python3 docs/guia/gene
 - [x] Generar tokens nuevos para la aplicación publicada (fuera del repositorio)
 - [x] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública en solo lectura
 - [ ] Probar escritura, archivos y correo desde la URL pública
-- [ ] Botón en el frontend para enviar el expediente en PDF
+- [x] Pantalla **Reportes** en el frontend para descargar y enviar el expediente en PDF
 - [ ] Retirar los permisos de escritura y cambiar el token al terminar la evaluación
 - [ ] Probar las 13 consultas con el modelo real
 - [ ] Entregables de Moodle (lista en el `README.md` raíz)

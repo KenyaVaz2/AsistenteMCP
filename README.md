@@ -51,7 +51,7 @@ informe): [BACKEND_JAVA/docs/Guia_AsistenteMCP.pdf](BACKEND_JAVA/docs/Guia_Asist
 | `BACKEND_JAVA/mcp-server` | Servidor MCP y API REST |
 | `BACKEND_JAVA/compose.yaml` | Levanta todo el sistema |
 | `BACKEND_JAVA/docs` | Guía técnica en PDF y su generador |
-| `proyectoBackend/poc-mpc/frontend` | Frontend React |
+| `BACKEND_JAVA/frontend` | Frontend React: chat y pantalla de reportes (copia ampliada del original) |
 | `proyectoBackend/poc-mpc/db` | Scripts de creación y datos de MySQL y MongoDB |
 | `proyectoBackend/poc-mpc/docs` | Documentación del sistema y de la base de datos |
 
@@ -202,7 +202,7 @@ Procedimiento y resultado: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPL
 - [x] Permitir las IP de salida de Azure en YugabyteDB y Atlas
 - [x] Obtener la [URL pública](https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html) y probarla en solo lectura (16/16)
 - [ ] Probar desde la URL pública la escritura, los archivos y el envío de correo
-- [ ] Botón en el frontend para enviar el expediente en PDF por correo
+- [x] Pantalla **Reportes** en el frontend: descargar el expediente en PDF y enviarlo por correo
 
 ### 4. Pruebas por completar
 

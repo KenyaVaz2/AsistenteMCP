@@ -245,6 +245,7 @@ seccion("2. Arquitectura general y tecnologías", d_general + tabla(
 seccion("3. Cómo se conectan las partes", tabla(["De → a", "Protocolo", "Protección"], [
     ["Navegador → Frontend", "HTTP, puerto 8080", "Uso local"],
     ["Frontend → agent", "REST/JSON. nginx reenvía <code>/api/</code> al agent", "<code>API_AUTH_TOKEN</code>"],
+    ["Frontend → mcp-server (Reportes)", "REST. nginx reenvía solo <code>reporte</code> y <code>enviarExpediente</code>", "<code>API_AUTH_TOKEN</code>"],
     ["agent → Ollama", "HTTP, puerto 11434 (espera máxima 100 s)", "Red interna de Docker"],
     ["agent → mcp-server", "MCP <i>Streamable HTTP</i> sin estado en <code>/mcp</code> (mensajes JSON-RPC)", "<code>MCP_AUTH_TOKEN</code>"],
     ["Cliente → API REST / Swagger", "REST/JSON; HTTPS en Azure", "<code>API_AUTH_TOKEN</code>"],
@@ -273,10 +274,13 @@ seccion("4. Frontend", """
     ["Pantalla de acceso", "Pide el token de la API y lo comprueba con <code>GET /chat/acceso</code>"],
     ["Chat", "Envía el mensaje a <code>POST /chat</code> y muestra la respuesta y la tool usada"],
     ["Panel de herramientas", "Muestra las 13 tools, su origen de datos y el tipo de operación"],
-    ["Ejemplos", "Frases listas para probar (consulta, expediente, evaluaciones y horario)"]]) + """
-<p>El frontend <b>no accede a las bases ni al servidor MCP</b>: solo habla con el <code>agent</code>.</p>""" +
-    nota("<b>Pendiente:</b> el frontend todavía no tiene un botón para enviar el expediente en PDF por correo. El "
-         "envío no es una tool del chat; hoy se hace con la API REST (por ejemplo, desde Swagger).", "aviso") +
+    ["Ejemplos", "Frases listas para probar (consulta, expediente, evaluaciones y horario)"],
+    ["Reportes", "Con una boleta: descargar el expediente en PDF o enviarlo por correo, con confirmación"]]) + """
+<p>El frontend <b>no accede a las bases</b>. El chat habla con el <code>agent</code>. La pantalla <b>Reportes</b>
+no usa el modelo: nginx reenvía al <code>mcp-server</code> solo la descarga del expediente y su envío por correo, con el
+mismo token.</p>
+<figure><img src="img/reportes.png" class="captura"><figcaption>Pantalla Reportes (prueba local con datos
+desechables y un servidor de correo falso).</figcaption></figure>""" +
     nota("El panel de herramientas del frontend rotula el origen como «MySQL»; en el perfil <code>cloud</code> "
          "esos datos están en YugabyteDB."))
 
@@ -537,6 +541,8 @@ curl -H "Authorization: Bearer $MCP_AUTH_TOKEN" -H "Content-Type: application/js
     ["Muéstrame el horario del estudiante con boleta 2025000003 en el periodo 2026-2", "consultar_horario_estudiante"],
     ["Consulta las evaluaciones detalladas del estudiante con ID interno 3", "Ninguna: falta el periodo"]])}
 <p>El modelo no siempre decide igual; conviene capturar la respuesta real obtenida.</p>
+<p>Para el PDF sin Swagger: en el frontend local, menú <b>Reportes</b>, escribir la boleta y elegir
+<b>Descargar PDF</b> o <b>Enviar por correo</b>.</p>
 <h3>E. Ciclo de escritura con un registro de prueba</h3>
 {codigo('''
 1) POST   /estudiantes/registrarEstudiante
@@ -561,14 +567,14 @@ seccion("14. Resultados de las pruebas", tabla(["Fecha", "Prueba", "Resultado"],
     ["2026-12-03", "Contra la nube con escrituras controladas (servidor en el equipo local)", "127/127"],
     ["2026-12-03", "Swagger contra la nube, operaciones GET", "16/16"],
     ["2026-12-03", "Correo real por Gmail con el PDF (aceptado por el servidor)", "1 envío"],
-    ["2026-12-05", "<b>URL pública de Azure, solo lectura</b>", "<b>16/16, sin fallas</b>"]]) + """
+    ["2026-12-05", "<b>URL pública de Azure, solo lectura</b>", "<b>16/16, sin fallas</b>"],
+    ["2026-12-05", "Pantalla Reportes en Chrome (bases temporales y correo falso)", "15/15"]]) + """
 <h3>Qué comprobó la prueba pública del 2026-12-05</h3>
 <p>Especificación OpenAPI y Swagger; URL <code>https</code>; redirección desde HTTP; rechazo sin token, con token
 incorrecto y con tokens cruzados; listados de estudiantes (10,001), profesores (180), materias (162), grupos (907) y
 programas (3); lista de 13 tools; y generación de un PDF.</p>
 <h3>Pendiente</h3>
 <ul><li>Escritura, archivos y correo desde la URL de Azure.</li>
-<li>Botón en el frontend para enviar el expediente por correo.</li>
 <li>Las 13 consultas con el modelo real y el tiempo de espera real de Ollama.</li>
 <li>Conectar un <code>agent</code> local al servidor publicado (no se ha probado).</li></ul>""")
 
@@ -606,6 +612,7 @@ seccion("16. Guía para redactar el informe", """
     "Tablas y conteos en YugabyteDB; colecciones y conteos en Atlas",
     "Swagger público: respuesta 401 sin autorizar y 200 autorizado",
     "Chat en el navegador con una consulta y su respuesta",
+    "Pantalla Reportes con un envío confirmado",
     "Expediente PDF descargado",
     "Correo recibido con el PDF (prueba desde Azure, pendiente)",
     "Subida y descarga de un archivo (prueba desde Azure, pendiente)"]) + """
@@ -623,8 +630,7 @@ seccion("16. Guía para redactar el informe", """
     ["LLM", "Modelo de lenguaje (aquí, qwen3:8b en Ollama)"],
     ["DTO / DAO", "Objeto de transferencia de datos / objeto de acceso a datos"],
     ["Bearer token", "Clave que se envía en la cabecera <code>Authorization</code>"],
-    ["App Service", "Servicio de Azure para publicar aplicaciones web sin administrar servidores"],
-    ["TLS", "Cifrado de la comunicación"]]))
+    ["App Service", "Servicio de Azure para publicar aplicaciones web sin administrar servidores"]]))
 
 # ---------------------------------------------------------------- documento
 ESTILO = f"""
