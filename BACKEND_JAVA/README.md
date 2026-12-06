@@ -157,6 +157,9 @@ sin token 401 y otras rutas bloqueadas.
 
 ## Ejecutar todo con Docker
 
+Guía paso a paso para probar Swagger y el chat: [`docs/Guia_de_prueba.pdf`](docs/Guia_de_prueba.pdf).
+En equipos sin GPU NVIDIA se añade `-f compose.yaml -f compose.sin-gpu.yaml` (el modelo corre en CPU, más lento).
+
 Desde esta carpeta:
 
 ```bash

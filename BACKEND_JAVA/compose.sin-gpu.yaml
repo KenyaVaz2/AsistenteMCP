@@ -1,0 +1,5 @@
+# Para equipos sin GPU NVIDIA: quita la reserva de GPU de Ollama (el modelo corre en CPU, mas lento).
+# Uso: docker compose $ENV -f compose.yaml -f compose.sin-gpu.yaml up -d --build
+services:
+  ollama:
+    deploy: !reset null

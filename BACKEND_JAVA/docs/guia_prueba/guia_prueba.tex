@@ -1,0 +1,227 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=2.2cm,right=2.2cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{listings,fancyhdr,titlesec,enumitem,booktabs,tcolorbox,array}
+\usepackage[hidelinks]{hyperref}
+\definecolor{colorIPN}{rgb}{0.5,0.0,0.13}
+\definecolor{colorESCOM}{rgb}{0.0,0.5,1.0}
+\titleformat{\section}{\Large\bfseries\color{colorIPN}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{colorESCOM}}{\thesubsection}{0.5em}{}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\color{colorIPN}AsistenteMCP -- Guía de prueba}
+\fancyfoot[C]{\thepage}
+\lstset{basicstyle=\footnotesize\ttfamily,frame=single,rulecolor=\color{colorESCOM!60},
+  backgroundcolor=\color{black!3},breaklines=false,columns=fixed,keepspaces=true,showstringspaces=false,
+  xleftmargin=4pt,xrightmargin=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\newtcolorbox{nota}{colback=colorESCOM!6,colframe=colorESCOM,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+
+\begin{document}
+{\centering
+{\Huge\bfseries\color{colorESCOM} Guía de prueba\par}
+\vspace{4pt}
+{\large\color{colorIPN} AsistenteMCP: Swagger y chat\par}}
+\vspace{0.3cm}
+
+Esta guía tiene dos partes independientes:
+\begin{itemize}[itemsep=1pt]
+  \item \textbf{Parte A, Swagger} (5 minutos, sin instalar nada): se prueba la API publicada en Azure desde el navegador.
+  \item \textbf{Parte B, chat} (30 a 60 minutos la primera vez): se levanta todo el sistema en el equipo con Docker, porque el chat usa un modelo de lenguaje (Ollama) que no está en Azure.
+\end{itemize}
+
+\subsection*{Qué archivo de Drive se usa en cada parte}
+{\small\begin{tabular}{@{}p{6.0cm}p{5.6cm}p{3.6cm}@{}}
+\toprule
+\textbf{Archivo de la carpeta de Drive} & \textbf{Para qué sirve} & \textbf{Se usa en} \\
+\midrule
+\cod{4_Enlaces.pdf} & Enlaces y el \textbf{token de la API} & Parte A \\
+\cod{3_Accesos_y_guia_de_pruebas.pdf} & Lo mismo, con ejemplos de \cod{curl} y credenciales de las bases & Parte A (opcional) \\
+\cod{2_script_asistente_mcp.sql} & Crea la base relacional en YugabyteDB o PostgreSQL & Ninguna \\
+\cod{root.crt} & Certificado para conectarse a YugabyteDB & Ninguna \\
+\bottomrule
+\end{tabular}}
+
+La Parte B \textbf{no necesita ningún archivo de Drive}: usa solo lo que se descarga de GitHub y dos tokens que se inventan en el paso B3.
+
+%=====================================================================
+\section*{Parte A: probar el Swagger}
+
+\begin{enumerate}
+\item Abrir en el navegador:\\
+{\small\url{https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html}}\\
+La primera vez puede tardar unos segundos, porque el plan gratuito de Azure duerme el servicio cuando no se usa.
+\item Abrir el archivo \cod{4_Enlaces.pdf} de la carpeta de Drive y \textbf{copiar el token de la API} (el valor largo de \cod{API_AUTH_TOKEN}).
+\item En Swagger, pulsar el botón verde \textbf{Authorize}, pegar el token (solo el valor, \textbf{sin} la palabra \cod{Bearer}), pulsar \textbf{Authorize} y luego \textbf{Close}. El candado de las operaciones queda cerrado.
+\item Probar una consulta: abrir \cod{GET /estudiantes/{boleta}}, pulsar \textbf{Try it out}, escribir la boleta \cod{2025000003} y pulsar \textbf{Execute}. Debe responder \textbf{200} con los datos del estudiante.
+\item Probar las demás consultas de la tabla siguiente de la misma forma (\textbf{Try it out}, llenar el campo, \textbf{Execute}).
+\end{enumerate}
+
+{\small\begin{tabular}{@{}p{6.8cm}p{3.2cm}p{5.6cm}@{}}
+\toprule
+\textbf{Operación} & \textbf{Campos} & \textbf{Respuesta esperada} \\
+\midrule
+\cod{GET /estudiantes/{boleta}} & boleta \cod{2025000003} & 200, datos del estudiante \\
+\cod{GET /expedientes/{boleta}} & boleta \cod{2025000003} & 200, estudiante e historial \\
+\cod{GET /historial/{estudianteId}} & \cod{3} & 200, periodos y materias \\
+\cod{GET /horarios/{boleta}} & boleta y periodo \cod{2026-2} & 200, horario \\
+\cod{GET /cargaAcademica/{boleta}} & boleta y periodo \cod{2026-2} & 200, materias del periodo \\
+\cod{GET /estudiantes/{boleta}/reporte} & boleta \cod{2025000003} & 200, descarga el expediente en PDF \\
+\bottomrule
+\end{tabular}}
+
+\subsection*{Comprobar la seguridad}
+Pulsar \textbf{Authorize}, luego \textbf{Logout} y repetir cualquier consulta: debe responder \textbf{401} (sin token no hay acceso).
+
+\subsection*{Probar una alta, un cambio y una baja (opcional)}
+Estas pruebas escriben en la base. Usar siempre la boleta \cod{PRUEBA001} y borrar al final.
+\begin{enumerate}
+\item \cod{POST /estudiantes/registrarEstudiante}, en el cuerpo (\textbf{Request body}) pegar:
+\begin{lstlisting}
+{
+  "boleta": "PRUEBA001",
+  "nombre": "Estudiante Prueba",
+  "correo": "prueba@alumno.mx",
+  "telefono": "5599990001",
+  "programaAcademico": "ISC"
+}
+\end{lstlisting}
+Respuesta esperada: \textbf{201}. (El dominio \cod{alumno.mx} está bloqueado a propósito: no se envía ningún correo.)
+\item \cod{PATCH /estudiantes/actualizarEstudiante/{boleta}} con la boleta \cod{PRUEBA001} y el cuerpo \cod{{"telefono": "5599990002"}}. Respuesta esperada: \textbf{200}.
+\item \cod{DELETE /estudiantes/eliminarEstudiante/{boleta}} con la boleta \cod{PRUEBA001}. Respuesta esperada: \textbf{200}.
+\end{enumerate}
+
+%=====================================================================
+\section*{Parte B: probar el chat}
+
+El chat funciona así: pantalla web $\rightarrow$ agente $\rightarrow$ modelo de lenguaje (Ollama) $\rightarrow$ servidor MCP $\rightarrow$ bases de datos. Todo se levanta con Docker en el equipo, con bases de datos locales ya cargadas con datos sintéticos.
+
+\subsection*{B1. Requisitos}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Git} y \textbf{Docker} con Docker Compose versión 2.24 o mayor (se comprueba con \cod{docker compose version}).
+\item 16 GB de RAM recomendados y unos 15 GB libres en disco (imágenes y modelo).
+\item Los comandos están escritos para Linux o macOS. En Windows, usar WSL.
+\item \textbf{Se recomienda una GPU NVIDIA} (con 6 GB de memoria de video o más) con su controlador y el \emph{NVIDIA Container Toolkit} instalados para que Docker pueda usarla. El agente espera la respuesta del modelo hasta 100 segundos: con GPU el modelo \cod{qwen3:8b} responde en segundos; \textbf{en CPU funciona pero se ralentiza mucho} (más de un minuto por respuesta) y algunas consultas pueden agotar ese tiempo.
+\end{itemize}
+
+Para comprobar que Docker ve la GPU (debe mostrar una tabla con el nombre de la tarjeta):
+\begin{lstlisting}
+docker run --rm --gpus all ubuntu nvidia-smi
+\end{lstlisting}
+
+\subsection*{B2. Descargar el repositorio}
+Abrir una terminal y ejecutar (se puede guardar en cualquier carpeta; aquí se usa \cod{Documentos}):
+\begin{lstlisting}
+cd ~/Documentos
+git clone https://github.com/KenyaVaz2/AsistenteMCP.git
+cd AsistenteMCP/BACKEND_JAVA
+\end{lstlisting}
+Sin Git: en \url{https://github.com/KenyaVaz2/AsistenteMCP} pulsar \textbf{Code} $\rightarrow$ \textbf{Download ZIP}, descomprimirlo en \cod{Documentos} y entrar con \cod{cd} a la carpeta \cod{BACKEND_JAVA} que queda dentro.
+
+\begin{nota}
+\textbf{Todos los comandos siguientes se ejecutan dentro de la carpeta} \cod{BACKEND_JAVA}. Si se cierra la terminal, volver a entrar con \cod{cd ~/Documentos/AsistenteMCP/BACKEND_JAVA}.
+\end{nota}
+
+\subsection*{B3. Crear los dos archivos de configuración}
+El repositorio no incluye contraseñas ni tokens. Hay que crear dos archivos; se hace pegando este bloque en la terminal (crea ambos de una vez, con valores de prueba ya inventados):
+\begin{lstlisting}
+cat > ../proyectoBackend/poc-mpc/.env <<'FIN'
+MYSQL_DATABASE=escuela
+MYSQL_USER=mcp_user
+MYSQL_PASSWORD=Prueba12345
+MYSQL_ROOT_PASSWORD=Raiz12345
+MONGO_DATABASE=escuela
+MONGO_ROOT_USER=mongo_admin
+MONGO_ROOT_PASSWORD=Raiz12345
+MONGO_USER=mcp_user
+MONGO_PASSWORD=Prueba12345
+OLLAMA_MODEL=qwen3:8b
+API_AUTH_TOKEN=tokenapi1234567890
+MCP_AUTH_TOKEN=tokenmcp1234567890
+FIN
+
+cat > mcp-server/secretos.properties <<'FIN'
+API_AUTH_TOKEN=tokenapi1234567890
+MCP_AUTH_TOKEN=tokenmcp1234567890
+FIN
+
+mkdir -p ~/.postgresql && touch ~/.postgresql/root.crt
+\end{lstlisting}
+Qué se creó y dónde (rutas desde \cod{BACKEND_JAVA}):\par\smallskip
+{\small\begin{tabular}{@{}p{6.4cm}p{8.6cm}@{}}
+\toprule
+\cod{../proyectoBackend/poc-mpc/.env} & Contraseñas de las bases locales, modelo y tokens \\
+\cod{mcp-server/secretos.properties} & Tokens (los mismos del \cod{.env}) \\
+\cod{~/.postgresql/root.crt} & Archivo vacío; Docker lo pide aunque en modo local no se usa \\
+\bottomrule
+\end{tabular}}
+
+\begin{nota}
+El \textbf{token de la API} del chat es \cod{tokenapi1234567890}: se escribe en la pantalla del chat en el paso B6. No es el mismo de Azure; el de Azure está en \cod{4_Enlaces.pdf} y solo sirve para la Parte A.
+\end{nota}
+
+\subsection*{B4. Levantar el sistema}
+Primero definir la variable \cod{ENV} (indica a Docker qué archivos de configuración usar):
+\begin{lstlisting}
+ENV="--env-file ../proyectoBackend/poc-mpc/.env"
+ENV="$ENV --env-file mcp-server/secretos.properties"
+\end{lstlisting}
+Luego, \textbf{con GPU NVIDIA} (lo recomendado):
+\begin{lstlisting}
+docker compose $ENV up -d --build
+\end{lstlisting}
+o, \textbf{solo si no hay GPU} (modo CPU, lento; usa el archivo \cod{compose.sin-gpu.yaml} que viene en la carpeta):
+\begin{lstlisting}
+docker compose $ENV -f compose.yaml -f compose.sin-gpu.yaml up -d --build
+\end{lstlisting}
+La primera vez descarga imágenes y compila el backend: tarda entre 5 y 15 minutos. Al terminar, \cod{docker compose $ENV ps} debe mostrar los servicios \cod{mysql}, \cod{mongodb}, \cod{ollama}, \cod{mcp-server}, \cod{agent} y \cod{frontend} en estado \cod{running} o \cod{healthy}.
+
+\textbf{Importante:} si se cierra la terminal y se vuelve a abrir, hay que repetir la definición de \cod{ENV} antes de usar otros comandos de \cod{docker compose}.
+
+\subsection*{B5. Descargar el modelo de lenguaje (una sola vez)}
+\begin{lstlisting}
+docker exec mcp-ollama ollama pull qwen3:8b
+\end{lstlisting}
+Descarga unos 5 GB. Esperar a que termine con el mensaje \cod{success}.
+
+\subsection*{B6. Usar el chat}
+\begin{enumerate}
+\item Abrir \url{http://localhost:8080} en el navegador.
+\item En la pantalla de acceso escribir el token \cod{tokenapi1234567890} y entrar.
+\item Abrir la sección de chat y escribir estos mensajes, uno por uno (esperar la respuesta de cada uno; la primera es la más lenta porque el modelo se carga en memoria):
+\end{enumerate}
+\begin{itemize}[itemsep=1pt]
+\item \texttt{Consulta al estudiante con boleta 2025000003}
+\item \texttt{Muéstrame el horario del estudiante con boleta 2025000003 en el periodo 2026-2}
+\item \texttt{Consulta la carga académica de la boleta 2025000003 en el periodo 2026-2}
+\item \texttt{Consulta la materia con clave ISC304}
+\end{itemize}
+Cada respuesta indica la herramienta MCP que se usó. En \textbf{Reportes} se puede descargar el expediente en PDF de la boleta \cod{2025000003}.
+
+\subsection*{B7. Apagar}
+\begin{lstlisting}
+docker compose $ENV stop
+\end{lstlisting}
+Para volver a encenderlo después: \cod{docker compose $ENV up -d}. \textbf{No usar} \cod{docker compose down -v}: borra los datos de las bases locales.
+
+\subsection*{Si algo falla}
+{\small\begin{tabular}{@{}p{5.2cm}p{10.2cm}@{}}
+\toprule
+\textbf{Síntoma} & \textbf{Solución} \\
+\midrule
+\cod{could not select device driver "nvidia"} & Docker no ve la GPU: instalar el \emph{NVIDIA Container Toolkit} y reiniciar Docker (se comprueba con el comando de B1); si no hay GPU, usar el comando de modo CPU del paso B4. \\
+La pantalla rechaza el token & Usar \cod{tokenapi1234567890} (el de la Parte B), no el de Azure. \\
+El chat tarda mucho o responde \emph{timeout} & Es lo esperado en CPU, sobre todo en el primer mensaje: reintentar. Con GPU el primer mensaje también tarda un poco porque el modelo se carga en memoria. \\
+Responde que no encuentra el modelo & Falta el paso B5: ejecutar \cod{docker exec mcp-ollama ollama pull qwen3:8b}. \\
+\cod{port is already allocated} & Otro programa usa el puerto (8080, 5062, 3307, 27017 u 11434): cerrarlo y repetir el paso B4. \\
+Ver qué pasa por dentro & \cod{docker compose $ENV logs -f agent mcp-server} \\
+\bottomrule
+\end{tabular}}
+
+\end{document}
