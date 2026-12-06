@@ -19,7 +19,10 @@ En los comandos, `<GRUPO>` es el grupo de recursos y `<APP>` el nombre de la apl
 Hecho: pasos 1 a 7. IP de salida agregadas en YugabyteDB y Atlas (31). Arranque con perfil `cloud`
 en el puerto 80 en unos 20 s. Pruebas públicas de solo lectura: **16/16** (incluidas las 13 tools y
 un PDF de 116 KB). Permisos de escritura de YugabyteDB activos desde el 2026-12-04.
-**Pendiente:** pasos 9 y 10 (escritura, archivos y correo desde Azure; evidencias).
+Paso 9 (escritura, archivos y un correo desde Azure): **16/16** el 2026-12-05 con
+`python3 scripts/azure/probar_escritura.py <URL> <correo>`; Gmail aceptó el mensaje desde el plan F1.
+Lo creado se eliminó y el total de estudiantes quedó igual.
+**Pendiente:** confirmar que el correo llegó y reunir las capturas (paso 10).
 
 Incidencias:
 

@@ -483,8 +483,8 @@ por la aplicación publicada en Azure (datos de prueba).</figcaption></figure>
 <ul><li><code>POST /estudiantes/{boleta}/enviarExpediente</code> envía el PDF adjunto al correo registrado, sin guardarlo.</li>
 <li>Tras un alta por REST se envía un correo de bienvenida; el alta por la tool MCP no envía nada.</li>
 <li>No se envía a las direcciones <code>@alumno.mx</code> de los datos de ejemplo.</li></ul>
-""" + nota("Se comprobó un envío real desde el equipo local contra la nube (2026-12-03). <b>El envío desde Azure está "
-           "pendiente de probar.</b>", "aviso"))
+""" + nota("Se comprobó un envío real desde el equipo local contra la nube (2026-12-03). El 2026-12-05 se envió un correo desde Azure: Gmail SMTP lo aceptó "
+           "desde el plan F1 (falta confirmar su recepción).", "aviso"))
 
 seccion("12. Seguridad", tabla(["Medida", "Detalle"], [
     ["Dos tokens distintos", "<code>API_AUTH_TOKEN</code> para REST y chat; <code>MCP_AUTH_TOKEN</code> solo para <code>/mcp</code>"],
@@ -554,8 +554,7 @@ curl -H "Authorization: Bearer $MCP_AUTH_TOKEN" -H "Content-Type: application/js
 5) GET    /estudiantes/PRUEBA2026001/archivos  ->  descargar  ->  DELETE .../archivos/{id}
 6) DELETE /estudiantes/eliminarEstudiante/PRUEBA2026001
 ''')}
-{nota("Este ciclo se probó contra la nube desde el equipo local el 2026-12-03. <b>Desde la URL de Azure sigue "
-      "pendiente.</b> Escribe en datos reales de la nube: usa solo registros de prueba y elimínalos al terminar.", "aviso")}
+{nota("Este ciclo se probó contra la nube desde el equipo local el 2026-12-03 y desde la URL de Azure el 2026-12-05 (16/16, con <code>scripts/azure/probar_escritura.py</code>). Escribe en datos reales de la nube: usa solo registros de prueba y elimínalos al terminar.", "aviso")}
 """)
 
 seccion("14. Resultados de las pruebas", tabla(["Fecha", "Prueba", "Resultado"], [
@@ -568,13 +567,14 @@ seccion("14. Resultados de las pruebas", tabla(["Fecha", "Prueba", "Resultado"],
     ["2026-12-03", "Swagger contra la nube, operaciones GET", "16/16"],
     ["2026-12-03", "Correo real por Gmail con el PDF (aceptado por el servidor)", "1 envío"],
     ["2026-12-05", "<b>URL pública de Azure, solo lectura</b>", "<b>16/16, sin fallas</b>"],
+    ["2026-12-05", "<b>URL pública de Azure, escritura</b>: alta, cambio, archivos, PDF guardado, baja y <b>1 correo</b> (Gmail lo aceptó)", "<b>16/16, sin fallas</b>"],
     ["2026-12-05", "Pantalla Reportes en Chrome (bases temporales y correo falso)", "15/15"]]) + """
 <h3>Qué comprobó la prueba pública del 2026-12-05</h3>
 <p>Especificación OpenAPI y Swagger; URL <code>https</code>; redirección desde HTTP; rechazo sin token, con token
 incorrecto y con tokens cruzados; listados de estudiantes (10,001), profesores (180), materias (162), grupos (907) y
 programas (3); lista de 13 tools; y generación de un PDF.</p>
 <h3>Pendiente</h3>
-<ul><li>Escritura, archivos y correo desde la URL de Azure.</li>
+<ul><li>Confirmar la recepción del correo enviado desde Azure y tomar la captura.</li>
 <li>Las 13 consultas con el modelo real y el tiempo de espera real de Ollama.</li>
 <li>Conectar un <code>agent</code> local al servidor publicado (no se ha probado).</li></ul>""")
 
@@ -614,8 +614,8 @@ seccion("16. Guía para redactar el informe", """
     "Chat en el navegador con una consulta y su respuesta",
     "Pantalla Reportes con un envío confirmado",
     "Expediente PDF descargado",
-    "Correo recibido con el PDF (prueba desde Azure, pendiente)",
-    "Subida y descarga de un archivo (prueba desde Azure, pendiente)"]) + """
+    "Correo recibido con el PDF (enviado desde Azure el 2026-12-05)",
+    "Subida y descarga de un archivo (en Swagger, contra Azure)"]) + """
 <h3>Entregables de Moodle</h3>""" + casillas([
     "Informe en PDF: arquitectura desplegada, diagrama de base de datos y evidencias de correo, archivos y Swagger",
     "Script SQL actualizado (DDL y DML): <code>init_yugabyte.sql</code> y <code>seed_yugabyte.sql</code> (este último no está en GitHub)",

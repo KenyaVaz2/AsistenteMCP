@@ -527,7 +527,8 @@ Service. No se publican el frontend, el `agent` ni Ollama.
 | Pruebas públicas de solo lectura | 16/16 (2026-12-05) |
 
 La API y `/mcp` exigen los tokens propios de Azure, distintos de los locales y fuera del
-repositorio. Escritura, archivos y correo desde Azure están pendientes de probar.
+repositorio. Escritura, archivos y un correo desde Azure: 16/16 el 2026-12-05
+(`scripts/azure/probar_escritura.py`; el servidor SMTP aceptó el mensaje).
 Procedimiento: [DESPLIEGUE_AZURE.md](DESPLIEGUE_AZURE.md).
 
 Para regenerar la guía en PDF (requiere Google Chrome): `python3 docs/guia/generar.py`.
@@ -561,7 +562,8 @@ Para regenerar la guía en PDF (requiere Google Chrome): `python3 docs/guia/gene
   `insertar_evaluaciones` se conserva)
 - [x] Generar tokens nuevos para la aplicación publicada (fuera del repositorio)
 - [x] Desplegar el `mcp-server` en Azure App Service F1 y probar la URL pública en solo lectura
-- [ ] Probar escritura, archivos y correo desde la URL pública
+- [x] Probar escritura, archivos y correo desde la URL pública (2026-12-05, 16/16)
+- [ ] Confirmar la recepción del correo de Azure y tomar la captura
 - [x] Pantalla **Reportes** en el frontend para descargar y enviar el expediente en PDF
 - [ ] Retirar los permisos de escritura y cambiar el token al terminar la evaluación
 - [ ] Probar las 13 consultas con el modelo real

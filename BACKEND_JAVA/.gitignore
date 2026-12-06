@@ -17,3 +17,6 @@ root.crt
 secretos.properties
 *.log
 *.tar.gz
+
+# Material de la entrega en Moodle (informe, SQL, accesos): no va a GitHub
+entrega/

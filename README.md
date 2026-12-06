@@ -201,7 +201,8 @@ Procedimiento y resultado: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPL
 - [x] Crear la aplicación y configurar variables (incluidos los tokens) y certificado
 - [x] Permitir las IP de salida de Azure en YugabyteDB y Atlas
 - [x] Obtener la [URL pública](https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html) y probarla en solo lectura (16/16)
-- [ ] Probar desde la URL pública la escritura, los archivos y el envío de correo
+- [x] Probar desde la URL pública la escritura, los archivos y el envío de correo (2026-12-05, 16/16;
+  falta confirmar la recepción del correo y tomar la captura)
 - [x] Pantalla **Reportes** en el frontend: descargar el expediente en PDF y enviarlo por correo
 
 ### 4. Pruebas por completar
