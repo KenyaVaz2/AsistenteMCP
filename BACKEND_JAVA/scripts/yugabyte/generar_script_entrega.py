@@ -64,7 +64,7 @@ cabecera = f"""-- ==============================================================
 --        CREATE DATABASE asistente_mcp WITH COLOCATION = true;      -- en PostgreSQL: CREATE DATABASE asistente_mcp;
 --   2) Conectarse a ella y ejecutar este archivo completo (psql -f, ysqlsh -f, DBeaver, pgAdmin...).
 --   No usa DROP: si las tablas ya existen, se detiene.
---   Los datos son ficticios. La carga de datos va en una sola transaccion.
+--   Los datos son sinteticos. La carga de datos va en una sola transaccion.
 -- =====================================================================================
 
 SET client_encoding = 'UTF8';
