@@ -1,4 +1,4 @@
-# Asistente MCP: chatbot académico
+# Asistente MCP: Agente académico
 
 Proyecto escolar. Es un chatbot que consulta y modifica información académica
 (estudiantes, profesores, materias, grupos, horarios y evaluaciones) mediante
