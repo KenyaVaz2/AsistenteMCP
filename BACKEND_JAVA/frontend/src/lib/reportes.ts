@@ -1,7 +1,8 @@
 import { AccesoDenegado } from './api'
 
-// Mismo origen que el front: nginx (o el proxy de Vite) reenvia estas rutas al mcp-server.
-const BASE = '/reportes-api'
+// Con VITE_MCP_BASE_URL (front en otro dominio, p. ej. Netlify) se llama directo al mcp-server;
+// sin ella, mismo origen: nginx (o el proxy de Vite) reenvia estas rutas al mcp-server.
+const BASE = import.meta.env.VITE_MCP_BASE_URL?.trim().replace(/\/+$/, '') || '/reportes-api'
 
 export interface EnvioCorreo {
   boleta: string
