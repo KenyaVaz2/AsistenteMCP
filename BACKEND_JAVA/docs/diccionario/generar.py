@@ -313,7 +313,7 @@ def tt(texto):
 
 def tex_tabla(cabeceras, anchos, filas):
     cols = "".join(f">{{\\raggedright\\arraybackslash}}p{{{a}\\textwidth}}" for a in anchos)
-    s = f"\\begin{{longtable}}{{{cols}}}\n\\toprule\n" + " & ".join(f"\\textbf{{{h}}}" for h in cabeceras) + " \\\\\n\\midrule\n\\endhead\n"
+    s = "\\setlength{\\tabcolsep}{3pt}\n" + f"\\begin{{longtable}}{{{cols}}}\n\\toprule\n" + " & ".join(f"\\textbf{{{h}}}" for h in cabeceras) + " \\\\\n\\midrule\n\\endhead\n"
     for f in filas:
         s += " & ".join(f for f in f) + " \\\\\n"
     return s + "\\bottomrule\n\\end{longtable}\n"
@@ -336,6 +336,20 @@ def tex_cuerpo(tablas, colecciones):
             f"\\noindent\\hspace*{{0.5cm}}{{\\footnotesize {tt(n)}: {tt(c)}{' (único)' if u else ''}}}\\par\n"
             for n, c, u in indices) + "\n"
     return s
+
+
+def tex_anexo(tablas, colecciones):
+    """Anexo para el informe (usa sus propios estilos de seccion). Se escribe solo si existe entrega/informe."""
+    intro = INTRO.replace("`", "").replace(
+        "El diagrama entidad-relación de las 10 tablas está en el informe (Figura del diagrama de la base relacional).",
+        "El diagrama entidad-relación de las 10 tablas es la Figura @@REF@@.")
+    intro = esc(intro).replace("@@REF@@", "\\ref{fig:er}").replace("\n\n", "\n\n")
+    s = "\\section{\\color{colorIPN}{Anexo: diccionario de datos}}\n\\label{sec:diccionario}\n\n" + intro + "\n\n"
+    cuerpo = tex_cuerpo(tablas, colecciones)
+    cuerpo = cuerpo.replace("\\section{Base relacional: YugabyteDB}", "\\subsection{\\color{colorESCOM}{Base relacional: YugabyteDB}}")
+    cuerpo = cuerpo.replace("\\section{Base documental: MongoDB Atlas}", "\\subsection{\\color{colorESCOM}{Base documental: MongoDB Atlas}}")
+    cuerpo = cuerpo.replace("\\subsection*{", "\\subsubsection*{")
+    return s + cuerpo
 
 
 PREAMBULO = r"""\documentclass[10pt,a4paper]{article}
@@ -402,6 +416,10 @@ def main():
             if r.returncode:
                 raise SystemExit(r.stdout[-2000:])
         shutil.copy(d / "doc.pdf", SALIDA / "Diccionario_de_datos.pdf")
+    informe = RAIZ / "entrega" / "informe"
+    if informe.is_dir():
+        (informe / "anexo_diccionario.tex").write_text(tex_anexo(tablas, colecciones), encoding="utf-8")
+        print("Anexo para el informe:", informe / "anexo_diccionario.tex")
     print("OK", SALIDA / "Diccionario_de_datos.md", SALIDA / "Diccionario_de_datos.pdf")
     print(sum(len(c) for c, _ in tablas.values()), "columnas;", sum(len(f) for f, _ in colecciones.values()), "campos")
 
