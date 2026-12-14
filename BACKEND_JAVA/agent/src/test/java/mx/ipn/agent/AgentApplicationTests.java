@@ -48,6 +48,17 @@ class AgentApplicationTests {
         }
     }
 
+    @Test
+    void lasRespuestas401LlevanCabecerasCors() throws Exception {
+        HttpRequest sinToken = solicitud("/chat/acceso").header("Origin", "http://localhost:5173").GET().build();
+        try (HttpClient cliente = HttpClient.newHttpClient()) {
+            HttpResponse<Void> respuesta = cliente.send(sinToken, HttpResponse.BodyHandlers.discarding());
+            assertThat(respuesta.statusCode()).isEqualTo(401);
+            assertThat(respuesta.headers().firstValue("Access-Control-Allow-Origin"))
+                    .hasValue("http://localhost:5173");
+        }
+    }
+
     private HttpRequest.Builder solicitud(String ruta) {
         return HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta));
     }
