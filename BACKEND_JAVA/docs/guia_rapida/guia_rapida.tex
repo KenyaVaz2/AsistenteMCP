@@ -1,0 +1,113 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[left=2cm,right=2cm,top=1.8cm,bottom=1.8cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noquoting]{babel}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{textcomp,listings,titlesec,enumitem,tcolorbox,array}
+\usepackage[hidelinks]{hyperref}
+\definecolor{colorIPN}{rgb}{0.5,0.0,0.13}
+\definecolor{colorESCOM}{rgb}{0.0,0.5,1.0}
+\titleformat{\section}{\large\bfseries\color{colorIPN}}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\pagestyle{empty}
+\lstset{upquote=true,basicstyle=\footnotesize\ttfamily,frame=single,rulecolor=\color{colorESCOM!60},
+  backgroundcolor=\color{black!3},breaklines=true,breakatwhitespace=false,columns=fixed,
+  keepspaces=true,showstringspaces=false,xleftmargin=4pt,xrightmargin=4pt,aboveskip=3pt,belowskip=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist{leftmargin=*,itemsep=1pt,topsep=2pt}
+\newcommand{\cod}[1]{\texttt{\detokenize{#1}}}
+\newtcolorbox{aviso}{colback=colorIPN!6,colframe=colorIPN,boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=3pt,bottom=3pt}
+
+\begin{document}
+{\centering
+{\LARGE\bfseries\color{colorESCOM} Guía rápida: levantar, probar y apagar\par}
+{\color{colorIPN} AsistenteMCP (solo para mí; no contiene tokens)\par}}
+
+\section{Qué se levanta}
+En Docker corren \textbf{frontend} (:8080), \textbf{agent} (:5062) y \textbf{ollama} (:11434).
+El \textbf{mcp-server} está en \textbf{Azure} y es el único que habla con YugabyteDB y MongoDB Atlas.
+
+\begin{tabular}{@{}p{1.6cm}p{15cm}}
+Chat & \url{http://localhost:8080}\\
+Swagger & \url{https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html}\\
+Token & archivo \cod{~/Documentos/RespaldosAsistenteMCP/azure/credenciales_azure.properties}, línea \cod{API_AUTH_TOKEN}\\
+\end{tabular}
+
+\section{Preparar la terminal (una vez por terminal)}
+\begin{lstlisting}
+cd ~/Documentos/JavaProyectoFInal/BACKEND_JAVA
+export TOKEN=$(grep '^API_AUTH_TOKEN=' ~/Documentos/RespaldosAsistenteMCP/azure/credenciales_azure.properties | cut -d= -f2-)
+export AZ=https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net
+echo $TOKEN        # para copiarlo y pegarlo en el chat o en Swagger
+\end{lstlisting}
+
+\section{Levantar}
+Abrir Docker y ejecutar:
+\begin{lstlisting}
+docker compose --env-file ../proyectoBackend/poc-mpc/.env --env-file ~/Documentos/RespaldosAsistenteMCP/azure/credenciales_azure.properties -f compose.yaml -f compose.azure.yaml up -d --no-deps frontend agent ollama
+docker ps        # deben salir: poc-mpc-frontend-1, poc-mpc-agent-1 y mcp-ollama (Up)
+\end{lstlisting}
+Esperar unos 10 segundos. Si salen avisos de \cod{network} o \cod{volume}, no importan.
+
+\section{Acceder}
+\begin{enumerate}
+\item \textbf{Chat:} abrir \url{http://localhost:8080}, pegar el token y entrar. Probar:
+\emph{Consulta la información del estudiante con boleta 2025000001}
+(debe responder Ana Martínez López).
+\item \textbf{Swagger:} abrir el enlace, botón verde \textbf{Authorize}, pegar el token \textbf{sin} la palabra \cod{Bearer}, \textbf{Authorize} y \textbf{Close}. Probar \cod{GET /estudiantes/{boleta}} con \cod{2025000001}.
+\end{enumerate}
+Si no hay token (o es incorrecto) responde \textbf{401}.
+
+
+\section{Generar la constancia (expediente PDF) desde el front}
+No hay una pantalla llamada ``constancia'': el documento es el \textbf{expediente académico en PDF}
+y está en la pantalla \textbf{Reportes}.
+\begin{enumerate}
+\item En \url{http://localhost:8080}, con el token puesto, pulsar \textbf{Reportes} en el menú lateral (junto a \textbf{Chat}).
+\item Escribir la boleta (ej. \cod{2025000001}) y pulsar \textbf{Descargar PDF}: se genera y se descarga.
+\item \textbf{Enviar por correo} manda el PDF al correo registrado del estudiante (pide confirmar). Es un correo \textbf{real}.
+\end{enumerate}
+Esta pantalla llama a Azure por el mismo Nginx (ruta \cod{/reportes-api/}); no la probé con token hoy,
+solo comprobé que llega a Azure.
+\section{Comprobar si el estudiante se modificó}
+Antes de modificar, anotar los valores originales; después volver a dejarlos igual.
+\begin{aviso}
+Las bases son las reales en la nube: modificar, borrar o enviar correo desde el chat o Swagger
+\textbf{sí cambia los datos y sí envía correo}.
+\end{aviso}
+\textbf{Opción 1, por la API de Azure (la que probé hoy):}
+\begin{lstlisting}
+curl -s -H "Authorization: Bearer $TOKEN" $AZ/estudiantes/2025000001 | python3 -m json.tool --no-ensure-ascii
+\end{lstlisting}
+Cambiar la boleta por la del estudiante modificado y revisar \cod{nombre}, \cod{correo} y \cod{telefono}.\\
+\textbf{Opción 2:} Swagger, \cod{GET /estudiantes/{boleta}}.\\
+\textbf{Opción 3, directo en YugabyteDB (PostgreSQL):}
+\begin{lstlisting}
+S=mcp-server/secretos.properties
+export PGPASSWORD=$(grep '^YB_PASSWORD=' $S | cut -d= -f2-)
+H=$(grep '^YB_HOST=' $S | cut -d= -f2-)
+psql "host=$H port=5433 user=mcp_user dbname=asistente_mcp sslmode=verify-full sslrootcert=$HOME/.postgresql/root.crt" -c "select boleta,nombre,correo,telefono from estudiantes where boleta='2025000001';"
+\end{lstlisting}
+\textbf{Opción 4, MongoDB Atlas:} consola web de Atlas, \cod{Browse Collections}, base \cod{escuela}.
+\begin{aviso}
+Las opciones 3 y 4 requieren que la IP actual esté permitida en la consola de YugabyteDB y de Atlas
+(\cod{Network Access}). Hoy el \cod{psql} directo dio \textit{timeout} desde este equipo; las
+opciones 1 y 2 no dependen de eso.
+\end{aviso}
+
+\section{Apagar}
+\begin{lstlisting}
+docker stop poc-mpc-frontend-1 poc-mpc-agent-1 mcp-ollama
+\end{lstlisting}
+\textbf{Nunca} usar \cod{docker compose down -v} (borra volúmenes, incluido el modelo de Ollama).
+
+\section{Si algo falla}
+\begin{tabular}{@{}p{3.8cm}p{12.6cm}}
+401 en chat o Swagger & Token incorrecto: usar el \cod{API_AUTH_TOKEN} de Azure (no el de \cod{secretos.properties}).\\
+Primera consulta muy lenta & Azure F1 se duerme: repetirla. El modelo también puede tardar cerca de 100 s.\\
+El chat pide más datos & Es el modelo: dar boleta y periodo explícitos.\\
+La página no abre & \cod{docker ps}; si no están los tres contenedores, repetir el paso de levantar.\\
+\end{tabular}
+\end{document}
