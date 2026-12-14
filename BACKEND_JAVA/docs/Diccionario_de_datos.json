@@ -1,0 +1,1219 @@
+{
+  "proyecto": "AsistenteMCP",
+  "datos": "sintéticos",
+  "fuentes": {
+    "relacional": "entrega/script_asistente_mcp.sql (DDL)",
+    "documental": "scripts/atlas/esquema_mongodb.json ($jsonSchema)"
+  },
+  "baseRelacional": {
+    "motor": "YugabyteDB (YSQL)",
+    "baseDeDatos": "asistente_mcp",
+    "tablas": [
+      {
+        "tabla": "programas_academicos",
+        "descripcion": "Carreras o programas que ofrece la escuela.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "nombre",
+            "tipo": "VARCHAR(150)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Nombre del programa académico."
+          },
+          {
+            "nombre": "clave",
+            "tipo": "VARCHAR(20)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Clave corta del programa (por ejemplo, ISC)."
+          },
+          {
+            "nombre": "creditos_totales",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Créditos necesarios para concluir el programa."
+          }
+        ],
+        "restricciones": []
+      },
+      {
+        "tabla": "estudiantes",
+        "descripcion": "Personas inscritas en la escuela.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno (es el que usan las colecciones de MongoDB como estudiante_id)."
+          },
+          {
+            "nombre": "programa_academico_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "programas_academicos.id",
+            "autonumerico": false,
+            "descripcion": "Programa en el que está inscrito."
+          },
+          {
+            "nombre": "boleta",
+            "tipo": "VARCHAR(20)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Número de boleta, identificador institucional del estudiante."
+          },
+          {
+            "nombre": "nombre",
+            "tipo": "VARCHAR(150)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Nombre completo."
+          },
+          {
+            "nombre": "correo",
+            "tipo": "VARCHAR(100)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Correo electrónico. Los datos sintéticos usan el dominio alumno.mx."
+          },
+          {
+            "nombre": "telefono",
+            "tipo": "VARCHAR(20)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Teléfono de contacto."
+          }
+        ],
+        "restricciones": [
+          "Llaves foráneas con ON DELETE RESTRICT (no se puede borrar un registro que otros usan) y ON UPDATE CASCADE."
+        ]
+      },
+      {
+        "tabla": "materias",
+        "descripcion": "Asignaturas del plan de estudios de cada programa.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "programa_academico_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "programas_academicos.id",
+            "autonumerico": false,
+            "descripcion": "Programa al que pertenece la materia."
+          },
+          {
+            "nombre": "clave",
+            "tipo": "VARCHAR(50)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Clave de la materia."
+          },
+          {
+            "nombre": "nombre",
+            "tipo": "VARCHAR(150)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Nombre de la materia."
+          },
+          {
+            "nombre": "creditos",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Créditos que otorga."
+          },
+          {
+            "nombre": "semestre",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Semestre del plan de estudios en que se cursa."
+          }
+        ],
+        "restricciones": [
+          "Llaves foráneas con ON DELETE RESTRICT (no se puede borrar un registro que otros usan) y ON UPDATE CASCADE."
+        ]
+      },
+      {
+        "tabla": "profesores",
+        "descripcion": "Personal docente.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "numero_empleado",
+            "tipo": "VARCHAR(50)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Número de empleado."
+          },
+          {
+            "nombre": "nombre",
+            "tipo": "VARCHAR(50)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Nombre completo."
+          },
+          {
+            "nombre": "correo",
+            "tipo": "VARCHAR(50)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Correo electrónico."
+          },
+          {
+            "nombre": "telefono",
+            "tipo": "VARCHAR(20)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Teléfono de contacto."
+          }
+        ],
+        "restricciones": []
+      },
+      {
+        "tabla": "salones",
+        "descripcion": "Espacios donde se imparten las clases.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "numero",
+            "tipo": "VARCHAR(50)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": true,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Clave del salón (por ejemplo, S001)."
+          },
+          {
+            "nombre": "capacidad",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Número de lugares."
+          },
+          {
+            "nombre": "tipo",
+            "tipo": "VARCHAR(50)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Tipo de espacio (AULA o LABORATORIO)."
+          }
+        ],
+        "restricciones": []
+      },
+      {
+        "tabla": "grupos",
+        "descripcion": "Grupos escolares de un periodo.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "clave_grupo",
+            "tipo": "VARCHAR(20)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Clave del grupo (por ejemplo, 1CM1)."
+          },
+          {
+            "nombre": "periodo",
+            "tipo": "VARCHAR(20)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Periodo escolar con formato AAAA-1 o AAAA-2 (por ejemplo, 2025-1)."
+          },
+          {
+            "nombre": "semestre",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Semestre que cursa el grupo."
+          }
+        ],
+        "restricciones": [
+          "Combinación única: (clave_grupo, periodo)."
+        ]
+      },
+      {
+        "tabla": "grupos_materia",
+        "descripcion": "Materia impartida a un grupo por un profesor (la «oferta»). Es lo que se inscribe y lo que se evalúa.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno (grupo_materia_id en MongoDB)."
+          },
+          {
+            "nombre": "grupo_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "grupos.id",
+            "autonumerico": false,
+            "descripcion": "Grupo al que se imparte."
+          },
+          {
+            "nombre": "materia_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "materias.id",
+            "autonumerico": false,
+            "descripcion": "Materia que se imparte."
+          },
+          {
+            "nombre": "profesor_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "profesores.id",
+            "autonumerico": false,
+            "descripcion": "Profesor que la imparte."
+          },
+          {
+            "nombre": "cupo",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Lugares disponibles en el grupo."
+          }
+        ],
+        "restricciones": [
+          "Combinación única: (grupo_id, materia_id).",
+          "Llaves foráneas con ON DELETE RESTRICT (no se puede borrar un registro que otros usan) y ON UPDATE CASCADE."
+        ]
+      },
+      {
+        "tabla": "horarios",
+        "descripcion": "Bloques de día y hora en que se imparte una materia de un grupo.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "grupo_materia_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "grupos_materia.id",
+            "autonumerico": false,
+            "descripcion": "Materia de grupo a la que pertenece el bloque."
+          },
+          {
+            "nombre": "salon_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "salones.id",
+            "autonumerico": false,
+            "descripcion": "Salón donde se imparte."
+          },
+          {
+            "nombre": "dia",
+            "tipo": "dia_semana",
+            "enumerado": true,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Día de la semana (LUNES a VIERNES)."
+          },
+          {
+            "nombre": "hora_inicio",
+            "tipo": "TIME(0)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Hora de inicio."
+          },
+          {
+            "nombre": "hora_fin",
+            "tipo": "TIME(0)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Hora de término (al menos 90 minutos después del inicio)."
+          }
+        ],
+        "restricciones": [
+          "Regla CHECK: hora_fin - hora_inicio >= INTERVAL '90 minutes'.",
+          "Llaves foráneas con ON DELETE RESTRICT (no se puede borrar un registro que otros usan) y ON UPDATE CASCADE."
+        ]
+      },
+      {
+        "tabla": "inscripciones",
+        "descripcion": "Inscripción de un estudiante a una materia de grupo.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "estudiante_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "estudiantes.id",
+            "autonumerico": false,
+            "descripcion": "Estudiante inscrito."
+          },
+          {
+            "nombre": "grupo_materia_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "grupos_materia.id",
+            "autonumerico": false,
+            "descripcion": "Materia de grupo a la que se inscribe."
+          },
+          {
+            "nombre": "fecha_inscripcion",
+            "tipo": "DATE",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Fecha de la inscripción."
+          },
+          {
+            "nombre": "estado",
+            "tipo": "VARCHAR(10)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "ACTIVA o INACTIVA (una baja deja la inscripción inactiva)."
+          }
+        ],
+        "restricciones": [
+          "Combinación única: (estudiante_id, grupo_materia_id).",
+          "Regla CHECK: estado IN ('ACTIVA', 'INACTIVA').",
+          "Llaves foráneas con ON DELETE RESTRICT (no se puede borrar un registro que otros usan) y ON UPDATE CASCADE."
+        ]
+      },
+      {
+        "tabla": "archivos",
+        "descripcion": "Archivos (PDF, JPG o PNG) que se guardan para un estudiante.",
+        "columnas": [
+          {
+            "nombre": "id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": true,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": true,
+            "descripcion": "Identificador interno."
+          },
+          {
+            "nombre": "estudiante_id",
+            "tipo": "INTEGER",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": "estudiantes.id",
+            "autonumerico": false,
+            "descripcion": "Estudiante dueño del archivo."
+          },
+          {
+            "nombre": "nombre",
+            "tipo": "VARCHAR(255)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Nombre original del archivo."
+          },
+          {
+            "nombre": "tipo_mime",
+            "tipo": "VARCHAR(100)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Tipo de contenido (por ejemplo, application/pdf)."
+          },
+          {
+            "nombre": "tamano",
+            "tipo": "BIGINT",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Tamaño en bytes."
+          },
+          {
+            "nombre": "contenido",
+            "tipo": "BYTEA",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Bytes del archivo."
+          },
+          {
+            "nombre": "fecha_subida",
+            "tipo": "TIMESTAMP(0)",
+            "enumerado": false,
+            "admiteNulo": false,
+            "llavePrimaria": false,
+            "unico": false,
+            "llaveForanea": null,
+            "autonumerico": false,
+            "descripcion": "Fecha y hora en que se subió."
+          }
+        ],
+        "restricciones": [
+          "Llaves foráneas con ON DELETE RESTRICT (no se puede borrar un registro que otros usan) y ON UPDATE CASCADE."
+        ]
+      }
+    ]
+  },
+  "baseDocumental": {
+    "motor": "MongoDB Atlas",
+    "baseDeDatos": "escuela",
+    "colecciones": [
+      {
+        "coleccion": "evaluaciones",
+        "descripcion": "Evaluaciones de un estudiante en una materia de grupo, periodo e intento. Un documento por combinación.",
+        "campos": [
+          {
+            "campo": "_id",
+            "tipo": "ObjectId",
+            "obligatorio": true,
+            "reglas": "Generado por MongoDB",
+            "descripcion": "Identificador del documento."
+          },
+          {
+            "campo": "estudiante_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Identificador del estudiante (estudiantes.id en YugabyteDB)."
+          },
+          {
+            "campo": "grupo_materia_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Materia de grupo (grupos_materia.id)."
+          },
+          {
+            "campo": "materia_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Materia (materias.id)."
+          },
+          {
+            "campo": "grupo_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Grupo (grupos.id)."
+          },
+          {
+            "campo": "profesor_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Profesor (profesores.id)."
+          },
+          {
+            "campo": "periodo",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": "Formato AAAA-1 o AAAA-2",
+            "descripcion": "Periodo escolar, formato AAAA-1 o AAAA-2."
+          },
+          {
+            "campo": "intento",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Número de intento (1 la primera vez; mayor si se recursa)."
+          },
+          {
+            "campo": "evaluaciones",
+            "tipo": "arreglo",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Componentes de la evaluación."
+          },
+          {
+            "campo": "evaluaciones[].tipo",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": "Valores: PARCIAL, PROYECTO, PRACTICA, LABORATORIO, EXPOSICION, TAREA, EXAMEN_FINAL, OTRO",
+            "descripcion": "Tipo de componente."
+          },
+          {
+            "campo": "evaluaciones[].nombre",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Nombre del componente."
+          },
+          {
+            "campo": "evaluaciones[].calificacion",
+            "tipo": "double",
+            "obligatorio": true,
+            "reglas": "Rango 0 a 10",
+            "descripcion": "Calificación del componente (0 a 10)."
+          },
+          {
+            "campo": "evaluaciones[].ponderacion",
+            "tipo": "double",
+            "obligatorio": false,
+            "reglas": "Rango 0 a 100",
+            "descripcion": "Porcentaje que pesa en la calificación final (0 a 100)."
+          },
+          {
+            "campo": "evaluaciones[].fecha",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha de la evaluación."
+          },
+          {
+            "campo": "evaluaciones[].observaciones",
+            "tipo": "string",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Comentarios del profesor."
+          },
+          {
+            "campo": "evaluaciones[].detalles",
+            "tipo": "objeto",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Datos adicionales de estructura libre."
+          },
+          {
+            "campo": "evaluaciones[].entregables",
+            "tipo": "arreglo",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Archivos o trabajos entregados."
+          },
+          {
+            "campo": "evaluaciones[].entregables[].nombre",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Nombre del entregable."
+          },
+          {
+            "campo": "evaluaciones[].entregables[].tipo",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Tipo del entregable."
+          },
+          {
+            "campo": "evaluaciones[].entregables[].referencia",
+            "tipo": "string",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Referencia o ubicación del entregable."
+          },
+          {
+            "campo": "calificacion_final",
+            "tipo": "double",
+            "obligatorio": false,
+            "reglas": "Rango 0 a 10",
+            "descripcion": "Calificación final de la materia (0 a 10)."
+          },
+          {
+            "campo": "fecha_creacion",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha en que se creó el documento."
+          },
+          {
+            "campo": "fecha_actualizacion",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha de la última modificación."
+          }
+        ],
+        "indices": [
+          {
+            "nombre": "idx_evaluaciones_calificacion",
+            "campos": [
+              "evaluaciones.calificacion"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_evaluaciones_grupo_materia",
+            "campos": [
+              "grupo_materia_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_evaluaciones_materia",
+            "campos": [
+              "materia_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_evaluaciones_profesor",
+            "campos": [
+              "profesor_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_evaluaciones_tipo",
+            "campos": [
+              "evaluaciones.tipo"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "uq_evaluacion_estudiante_materia_periodo_intento",
+            "campos": [
+              "estudiante_id",
+              "materia_id",
+              "periodo",
+              "intento"
+            ],
+            "unico": true
+          }
+        ]
+      },
+      {
+        "coleccion": "historial_academico",
+        "descripcion": "Resultado de cada materia cursada, agrupado por periodo. Un documento por estudiante.",
+        "campos": [
+          {
+            "campo": "_id",
+            "tipo": "ObjectId",
+            "obligatorio": true,
+            "reglas": "Generado por MongoDB",
+            "descripcion": "Identificador del documento."
+          },
+          {
+            "campo": "estudiante_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Identificador del estudiante (estudiantes.id en YugabyteDB)."
+          },
+          {
+            "campo": "periodos",
+            "tipo": "arreglo",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Periodos cursados."
+          },
+          {
+            "campo": "periodos[].periodo",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": "Formato AAAA-1 o AAAA-2",
+            "descripcion": "Periodo escolar."
+          },
+          {
+            "campo": "periodos[].semestre",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Semestre cursado en ese periodo."
+          },
+          {
+            "campo": "periodos[].materias",
+            "tipo": "arreglo",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Materias cursadas en el periodo."
+          },
+          {
+            "campo": "periodos[].materias[].grupo_materia_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Materia de grupo (grupos_materia.id)."
+          },
+          {
+            "campo": "periodos[].materias[].materia_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Materia (materias.id)."
+          },
+          {
+            "campo": "periodos[].materias[].grupo_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Grupo (grupos.id)."
+          },
+          {
+            "campo": "periodos[].materias[].profesor_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Profesor (profesores.id)."
+          },
+          {
+            "campo": "periodos[].materias[].calificacion",
+            "tipo": "double",
+            "obligatorio": false,
+            "reglas": "Rango 0 a 10",
+            "descripcion": "Calificación obtenida (0 a 10)."
+          },
+          {
+            "campo": "periodos[].materias[].estado",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": "Valores: APROBADA, REPROBADA, BAJA, NO_PRESENTADA",
+            "descripcion": "Resultado de la materia."
+          },
+          {
+            "campo": "periodos[].materias[].tipo_curso",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": "Valores: ORDINARIO, RECURSAMIENTO",
+            "descripcion": "Si se cursó por primera vez o como recursamiento."
+          },
+          {
+            "campo": "periodos[].materias[].intento",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Número de intento."
+          },
+          {
+            "campo": "periodos[].materias[].fecha_cierre",
+            "tipo": "date",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Fecha de cierre del acta."
+          },
+          {
+            "campo": "periodos[].materias[].observaciones",
+            "tipo": "string",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Comentarios."
+          },
+          {
+            "campo": "fecha_creacion",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha en que se creó el documento."
+          },
+          {
+            "campo": "fecha_actualizacion",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha de la última modificación."
+          }
+        ],
+        "indices": [
+          {
+            "nombre": "idx_historial_estado",
+            "campos": [
+              "periodos.materias.estado"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_historial_grupo_materia",
+            "campos": [
+              "periodos.materias.grupo_materia_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_historial_materia",
+            "campos": [
+              "periodos.materias.materia_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_historial_profesor",
+            "campos": [
+              "periodos.materias.profesor_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "uq_historial_estudiante",
+            "campos": [
+              "estudiante_id"
+            ],
+            "unico": true
+          }
+        ]
+      },
+      {
+        "coleccion": "trayectoria_academica",
+        "descripcion": "Eventos de la vida académica (altas, bajas, recursamientos). Un documento por estudiante; la aplicación no la consulta.",
+        "campos": [
+          {
+            "campo": "_id",
+            "tipo": "ObjectId",
+            "obligatorio": true,
+            "reglas": "Generado por MongoDB",
+            "descripcion": "Identificador del documento."
+          },
+          {
+            "campo": "estudiante_id",
+            "tipo": "int",
+            "obligatorio": true,
+            "reglas": "Mínimo 1",
+            "descripcion": "Identificador del estudiante (estudiantes.id en YugabyteDB)."
+          },
+          {
+            "campo": "eventos",
+            "tipo": "arreglo",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Eventos de la trayectoria."
+          },
+          {
+            "campo": "eventos[].tipo",
+            "tipo": "string",
+            "obligatorio": true,
+            "reglas": "Valores: INSCRIPCION, BAJA_MATERIA, CAMBIO_GRUPO, REPROBACION, APROBACION, RECURSAMIENTO, ACREDITACION",
+            "descripcion": "Tipo de evento."
+          },
+          {
+            "campo": "eventos[].fecha",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha del evento."
+          },
+          {
+            "campo": "eventos[].periodo",
+            "tipo": "string",
+            "obligatorio": false,
+            "reglas": "Formato AAAA-1 o AAAA-2",
+            "descripcion": "Periodo escolar."
+          },
+          {
+            "campo": "eventos[].grupo_materia_id",
+            "tipo": "int",
+            "obligatorio": false,
+            "reglas": "Mínimo 1",
+            "descripcion": "Materia de grupo (grupos_materia.id)."
+          },
+          {
+            "campo": "eventos[].materia_id",
+            "tipo": "int",
+            "obligatorio": false,
+            "reglas": "Mínimo 1",
+            "descripcion": "Materia (materias.id)."
+          },
+          {
+            "campo": "eventos[].grupo_id",
+            "tipo": "int",
+            "obligatorio": false,
+            "reglas": "Mínimo 1",
+            "descripcion": "Grupo (grupos.id)."
+          },
+          {
+            "campo": "eventos[].profesor_id",
+            "tipo": "int",
+            "obligatorio": false,
+            "reglas": "Mínimo 1",
+            "descripcion": "Profesor (profesores.id)."
+          },
+          {
+            "campo": "eventos[].calificacion",
+            "tipo": "double",
+            "obligatorio": false,
+            "reglas": "Rango 0 a 10",
+            "descripcion": "Calificación asociada (0 a 10)."
+          },
+          {
+            "campo": "eventos[].motivo",
+            "tipo": "string",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Motivo del evento (por ejemplo, de una baja)."
+          },
+          {
+            "campo": "eventos[].observaciones",
+            "tipo": "string",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Comentarios."
+          },
+          {
+            "campo": "eventos[].detalles",
+            "tipo": "objeto",
+            "obligatorio": false,
+            "reglas": null,
+            "descripcion": "Datos adicionales de estructura libre."
+          },
+          {
+            "campo": "fecha_creacion",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha en que se creó el documento."
+          },
+          {
+            "campo": "fecha_actualizacion",
+            "tipo": "date",
+            "obligatorio": true,
+            "reglas": null,
+            "descripcion": "Fecha de la última modificación."
+          }
+        ],
+        "indices": [
+          {
+            "nombre": "idx_trayectoria_fecha",
+            "campos": [
+              "eventos.fecha"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_trayectoria_grupo_materia",
+            "campos": [
+              "eventos.grupo_materia_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_trayectoria_materia",
+            "campos": [
+              "eventos.materia_id"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "idx_trayectoria_tipo_evento",
+            "campos": [
+              "eventos.tipo"
+            ],
+            "unico": false
+          },
+          {
+            "nombre": "uq_trayectoria_estudiante",
+            "campos": [
+              "estudiante_id"
+            ],
+            "unico": true
+          }
+        ]
+      }
+    ]
+  },
+  "referenciasLogicas": "Los documentos de MongoDB guardan estudiante_id, materia_id, grupo_id, grupo_materia_id y profesor_id de la base relacional; la aplicación valida esa integridad al leer."
+}
