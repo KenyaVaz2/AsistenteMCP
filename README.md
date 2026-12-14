@@ -4,21 +4,25 @@ Proyecto escolar. Es un chatbot que consulta y modifica información académica
 (estudiantes, profesores, materias, grupos, horarios y evaluaciones) mediante
 tools MCP, con backend en Java y Spring Boot.
 
-## Arquitectura actual
+## Arquitectura
+
+El sistema está publicado en la nube; cada parte vive en un servicio distinto (URLs en
+[Aplicación publicada](#aplicación-publicada)):
 
 ```text
-Frontend React (8080) ──/api/──> agent (5062→5000) ──> Ollama qwen3:8b (11434)
-                                     │
-                                     └─MCP /mcp──> mcp-server (5000) ──> MySQL y MongoDB (local) o YugabyteDB y Atlas (cloud)
+Front React (Netlify) ──HTTPS──> agent (Azure) ──> Ollama qwen3:8b (Google Colab + túnel cloudflared)
+        │                            │
+        │                            └─MCP /mcp──> mcp-server (Azure) ──> YugabyteDB Aeon y MongoDB Atlas
+        └──────REST (catálogo, horarios, expediente PDF)──────^
 ```
 
 | Parte | Función |
 |---|---|
 | `agent` | Recibe el chat (`POST /chat`), pide la decisión al modelo y ejecuta la tool |
 | `mcp-server` | Expone las 13 tools MCP y los endpoints REST (incluidos archivos, expediente PDF y correo); accede a las bases de datos |
-| MySQL / YugabyteDB Aeon | Datos relacionales (perfil `local` / `cloud`) |
-| MongoDB / MongoDB Atlas | Historial académico y evaluaciones (perfil `local` / `cloud`) |
-| Frontend | Interfaz del chat |
+| YugabyteDB Aeon | Datos relacionales (perfil `cloud`; el perfil `local` usa MySQL) |
+| MongoDB Atlas | Historial académico y evaluaciones (perfil `cloud`; el perfil `local` usa MongoDB) |
+| Frontend | Chat, catálogo, horarios y reportes (expediente en PDF y envío por correo) |
 
 **Tecnologías:** Java 21, Spring Boot 4.2.0, Spring AI 2.1.0 (servidor MCP), Spring Data JPA y
 MongoDB, Spring Security (tokens Bearer), springdoc 3.1.1 (Swagger UI), OpenPDF 2.0.3, Spring Mail con Gmail SMTP, React 19,
@@ -33,12 +37,37 @@ Detalle en [BACKEND_JAVA/README.md](BACKEND_JAVA/README.md): las
 [resultados de pruebas](BACKEND_JAVA/README.md#pruebas-y-resultados) y
 [limitaciones](BACKEND_JAVA/README.md#limitaciones-conocidas).
 
-## API publicada
+## Aplicación publicada
 
-El `mcp-server` está desplegado en Microsoft Azure App Service (plan F1, **región Chile Central**):
+| Parte | Dónde | URL |
+|---|---|---|
+| Frontend (React) | Netlify | <https://stupendous-semolina-24c2ad.netlify.app> |
+| `agent` | Azure App Service F1, Chile Central | <https://asistentemcp-agent-cgabbnc3bxadcbb9.chilecentral-01.azurewebsites.net> |
+| `mcp-server` y Swagger UI | Azure App Service F1, Chile Central | <https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html> |
+| Modelo de lenguaje (Ollama) | Google Colab con GPU, bajo demanda | [Notebook en Colab](https://colab.research.google.com/drive/1N-wl-E0TIB_3xJD7Eaw4gpR2LCrC8CpI?usp=sharing) (copia en [`BACKEND_JAVA/colab/ollama_colab.ipynb`](BACKEND_JAVA/colab/ollama_colab.ipynb)) |
 
-- Swagger UI: <https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html>
-- La API exige un token Bearer, que se entrega por separado (no está en el repositorio).
+Todo exige un token Bearer (`API_AUTH_TOKEN`), que se entrega por separado: no está en el
+repositorio. El frontend lo pide al entrar.
+
+**Cómo probar**
+
+1. **Catálogo, horarios, reportes (expediente PDF y correo) y Swagger:** funcionan de inmediato con
+   el token; no dependen del modelo.
+2. **Chat:** el modelo corre en Colab y hay que encenderlo. Abrir el [notebook](https://colab.research.google.com/drive/1N-wl-E0TIB_3xJD7Eaw4gpR2LCrC8CpI?usp=sharing),
+   elegir **GPU T4** (Entorno de ejecución → Cambiar tipo de entorno de ejecución), ejecutar todo y
+   pegar el token cuando lo pida. El notebook instala Ollama, descarga `qwen3:8b`, abre el túnel y
+   le avisa al agent su URL (`POST /admin/ollama`); tarda unos minutos la primera vez. Mientras se
+   prueba, la pestaña de Colab debe seguir abierta. Si el agent se reinicia o Colab desconecta, hay
+   que ejecutar de nuevo el notebook.
+3. Una sola persona a la vez debe ejecutar el notebook: el agent usa la última URL que recibe.
+
+El agent y el `mcp-server` corren en el plan gratuito F1 (sin *Always On*): la primera petición tras
+un rato sin uso tarda más.
+
+**Modelo de datos:** [Diccionario de datos](BACKEND_JAVA/docs/Diccionario_de_datos.md) (10 tablas de
+YugabyteDB, 3 colecciones de MongoDB Atlas y el diagrama entidad-relación; también en
+[PDF](BACKEND_JAVA/docs/Diccionario_de_datos.pdf)). El script SQL de la entrega (DDL y DML) va en la
+carpeta de Drive y en el informe.
 
 **Guía técnica en PDF** (arquitectura, bases de datos, nube, pruebas de uso y apoyo para el
 informe): [BACKEND_JAVA/docs/Guia_AsistenteMCP.pdf](BACKEND_JAVA/docs/Guia_AsistenteMCP.pdf).
@@ -50,8 +79,9 @@ informe): [BACKEND_JAVA/docs/Guia_AsistenteMCP.pdf](BACKEND_JAVA/docs/Guia_Asist
 | `BACKEND_JAVA/agent` | Servicio del chat |
 | `BACKEND_JAVA/mcp-server` | Servidor MCP y API REST |
 | `BACKEND_JAVA/compose.yaml` | Levanta todo el sistema |
-| `BACKEND_JAVA/docs` | Guía técnica en PDF y su generador |
-| `BACKEND_JAVA/frontend` | Frontend React: chat y pantalla de reportes (copia ampliada del original) |
+| `BACKEND_JAVA/docs` | Guía técnica en PDF y su generador; diccionario de datos (`Diccionario_de_datos.md` y `.pdf`, generado con `docs/diccionario/generar.py`) |
+| `BACKEND_JAVA/colab` | Notebook de Colab que enciende Ollama y lo conecta con el agent en Azure |
+| `BACKEND_JAVA/frontend` | Frontend React: chat, catálogo, horarios y reportes (copia ampliada del original) |
 | `proyectoBackend/poc-mpc/db` | Scripts de creación y datos de MySQL y MongoDB |
 | `proyectoBackend/poc-mpc/docs` | Documentación del sistema y de la base de datos |
 
@@ -126,14 +156,12 @@ cd ../mcp-server && ./mvnw clean verify  # requiere las bases del perfil activo
 
 ## Estado del proyecto
 
-Actualizado el 5 de diciembre de 2026, con base en los requisitos del Segundo Avance.
+Actualizado el 14 de diciembre de 2026. Con la nueva consigna (frontend y backend alojados con URL),
+todo el sistema quedó publicado: frontend en Netlify, `agent` y `mcp-server` en Azure, y el modelo
+en Google Colab (ver [Aplicación publicada](#aplicación-publicada)).
 
-Las etapas de desarrollo, migración, integración y pruebas contra las bases en la nube están
-concluidas e integradas en `main`. El 5 de diciembre se desplegó el `mcp-server` en Azure y pasó las
-pruebas públicas de solo lectura (16/16).
-
-**Siguiente paso: probar escritura, archivos y correo desde la URL pública y reunir las
-evidencias.**
+**Siguiente paso:** entregar el notebook de Colab y el token al docente, y preparar el informe y
+los documentos de entrega.
 
 ### Lo que ya está
 
@@ -150,14 +178,20 @@ evidencias.**
 - [x] Ejecución con Docker Compose
 - [x] CRUD REST de cinco entidades: estudiante, profesor, materia, grupo y programa académico
 - [x] Acceso a la API REST y a `/mcp` protegido con tokens Bearer
-- [x] 137 pruebas automáticas aprobadas en los perfiles `local` y `cloud` sobre bases temporales
-  (107 de `mcp-server`, incluidas las de integración, y 30 de `agent`)
+- [x] Pruebas automáticas aprobadas en los perfiles `local` y `cloud` sobre bases temporales
+  (`mcp-server`, incluidas las de integración) y 49 del `agent` (CORS, registro de la URL del modelo y chat)
 - [x] Migración a YugabyteDB (201,409 registros) y a MongoDB Atlas (179,702 documentos),
   verificadas y con referencias correctas
 - [x] Código integrado probado contra la nube, con escrituras controladas: CRUD de las cinco
   entidades, 13 tools, autenticación, archivos, PDF, Swagger y un envío real de correo (127/127
   comprobaciones); los datos originales quedaron idénticos
 - [x] Despliegue del `mcp-server` en Azure App Service F1 (Chile Central)
+- [x] Despliegue del `agent` en Azure y del frontend en Netlify (2026-12-14), con CORS configurable
+  (`CORS_ALLOWED_ORIGINS`) en ambos servicios
+- [x] Notebook de Colab que enciende Ollama (`qwen3:8b`) y registra su túnel en el agent
+  (`POST /admin/ollama`, solo URLs `https://*.trycloudflare.com` y con token)
+- [x] Catálogo y horarios en el frontend, que consultan el `mcp-server` directo
+- [x] [Diccionario de datos](BACKEND_JAVA/docs/Diccionario_de_datos.md) y diagrama entidad-relación
 - [x] Guía técnica en PDF
 - [x] Código en GitHub
 
@@ -194,16 +228,20 @@ También hay consultas de expediente, historial y carga académica.
 
 ### 3. Despliegue
 
-Publicado **solo el `mcp-server`** en Microsoft Azure App Service F1 (Chile Central) con Java 21 y
-Gmail SMTP. El frontend, el `agent` y Ollama no se publican.
-Procedimiento y resultado: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPLIEGUE_AZURE.md).
+Publicado en la nube (2026-12-14): `mcp-server` y `agent` en Microsoft Azure App Service F1
+(Chile Central, Java 21), frontend en Netlify y Ollama en Google Colab con un túnel de cloudflared.
+`mcp-server` es el único que envía correo (Gmail SMTP). Procedimiento y resultado del `mcp-server`:
+[BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPLIEGUE_AZURE.md).
 
 - [x] Crear la aplicación y configurar variables (incluidos los tokens) y certificado
 - [x] Permitir las IP de salida de Azure en YugabyteDB y Atlas
 - [x] Obtener la [URL pública](https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/swagger-ui/index.html) y probarla en solo lectura (16/16)
 - [x] Probar desde la URL pública la escritura, los archivos y el envío de correo (2026-12-05, 16/16;
-  falta confirmar la recepción del correo y tomar la captura)
+  correo recibido)
 - [x] Pantalla **Reportes** en el frontend: descargar el expediente en PDF y enviarlo por correo
+- [x] Publicar el `agent` en Azure y el frontend en Netlify; probado de punta a punta desde el
+  navegador con el modelo en Colab
+- [ ] Confirmar con el docente que React (en lugar de Angular) cumple el requisito del frontend
 
 ### 4. Pruebas por completar
 
@@ -215,7 +253,9 @@ Procedimiento y resultado: [BACKEND_JAVA/DESPLIEGUE_AZURE.md](BACKEND_JAVA/DESPL
 ### 5. Entregables para Moodle
 
 - [ ] Informe en PDF: arquitectura desplegada, diagrama de base de datos y
-  evidencias de correo, archivos y Swagger UI
+  evidencias de correo, archivos y Swagger UI (falta actualizarlo con la arquitectura en la nube)
+- [x] Diccionario de datos ([MD](BACKEND_JAVA/docs/Diccionario_de_datos.md) y
+  [PDF](BACKEND_JAVA/docs/Diccionario_de_datos.pdf)) y modelo entidad-relación (en el diccionario y en el informe)
 - [ ] Script SQL actualizado (DDL y DML)
 - [ ] Enlace al código fuente (si el repositorio es privado, dar acceso al docente)
 - [ ] Documento con las credenciales de la base de datos en la nube
