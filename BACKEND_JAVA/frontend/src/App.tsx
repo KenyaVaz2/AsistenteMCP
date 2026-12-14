@@ -1,14 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
-import { LayoutGrid, Menu, X } from 'lucide-react'
+import { BookOpen, LayoutGrid, Menu, UserRound, UsersRound, X } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { AccesoChat } from './components/AccesoChat'
 import { Sidebar } from './components/Sidebar'
 import type { Vista } from './components/Sidebar'
 import { Reportes } from './components/Reportes'
+import { Catalogo } from './components/Catalogo'
+import { Horarios } from './components/Horarios'
+import { catalogos } from './lib/catalogos'
+import type { CatalogoId } from './lib/catalogos'
 import { Chat } from './components/Chat'
 import { ToolsPanel } from './components/ToolsPanel'
 import { Examples } from './components/Examples'
 import { AccesoDenegado, sendMessage } from './lib/api'
 import type { Message } from './types'
+
+const iconos: Record<CatalogoId, LucideIcon> = { estudiantes: UsersRound, profesores: UserRound, materias: BookOpen, grupos: UsersRound }
 
 export default function App() {
   const [token, setToken] = useState<string | null>(null)
@@ -98,6 +105,8 @@ export default function App() {
         {vista === 'chat' && <Chat messages={messages} pending={pending} draft={draft} onDraft={setDraft} onSend={submit} onReset={reset} onLogout={cerrarAcceso} inputRef={inputRef} />}
         {/* Se mantiene montado para no perder el resultado de un envío al cambiar de pantalla */}
         <Reportes token={token} oculto={vista !== 'reportes'} onSinAcceso={cerrarAcceso} />
+        {vista in catalogos && <Catalogo key={vista} config={catalogos[vista as CatalogoId]} icono={iconos[vista as CatalogoId]} token={token} onSinAcceso={cerrarAcceso} />}
+        {vista === 'horarios' && <Horarios token={token} onSinAcceso={cerrarAcceso} />}
         <aside className="right-panel" aria-label="Herramientas y ejemplos"><ToolsPanel /><Examples onSelect={chooseExample} disabled={pending} /></aside>
       </div>
     </main>

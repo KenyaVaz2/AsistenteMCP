@@ -1,4 +1,5 @@
 import { BarChart3, BookOpen, CalendarDays, Database, GraduationCap, MessageCircle, Network, Server, Sparkles, UserRound, UsersRound } from 'lucide-react'
+import type { CatalogoId } from '../lib/catalogos'
 
 const navigation = [
   { label: 'Chat', icon: MessageCircle }, { label: 'Estudiantes', icon: UsersRound },
@@ -12,8 +13,11 @@ const services = [
   { label: 'MongoDB', icon: Database },
 ]
 
-export type Vista = 'chat' | 'reportes'
-const vistas: Record<string, Vista> = { Chat: 'chat', Reportes: 'reportes' }
+export type Vista = 'chat' | 'reportes' | 'horarios' | CatalogoId
+const vistas: Record<string, Vista> = {
+  Chat: 'chat', Estudiantes: 'estudiantes', Profesores: 'profesores', Materias: 'materias',
+  Grupos: 'grupos', Horarios: 'horarios', Reportes: 'reportes',
+}
 
 export function Sidebar({ vista, onNavigate }: { vista: Vista; onNavigate: (vista: Vista) => void }) {
   return <aside className="sidebar">

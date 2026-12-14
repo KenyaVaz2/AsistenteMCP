@@ -1,0 +1,14 @@
+# Ajuste para usar el mcp-server publicado en Azure (que a su vez usa YugabyteDB y Atlas).
+# Solo se levantan frontend, agent y ollama; no hay mcp-server ni bases locales.
+# Los tokens (API_AUTH_TOKEN y MCP_AUTH_TOKEN) son los de Azure: vienen de credenciales_azure.properties.
+#
+#   docker compose --env-file ../proyectoBackend/poc-mpc/.env \
+#     --env-file ~/Documentos/RespaldosAsistenteMCP/azure/credenciales_azure.properties \
+#     -f compose.yaml -f compose.azure.yaml up -d --build --no-deps frontend agent ollama
+services:
+  agent:
+    environment:
+      MCP_SERVER_URL: https://asistentemcp-dbbqepcsazc2akck.chilecentral-01.azurewebsites.net/mcp
+  frontend:
+    volumes:
+      - ./nginx.azure.conf:/etc/nginx/conf.d/default.conf:ro

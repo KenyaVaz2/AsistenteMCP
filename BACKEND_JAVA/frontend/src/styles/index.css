@@ -2347,3 +2347,106 @@ svg {
 .reportes-aviso.error {
   color: #ffacac;
 }
+
+/* Pantallas de consulta y mantenimiento (estudiantes, profesores, materias, grupos y horarios). */
+.catalogo-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.catalogo-buscar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.catalogo-barra input, .catalogo-form select, .catalogo-form input, .catalogo-barra button,
+.catalogo-paginas button, .catalogo-detalle button, .catalogo-acciones button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: inherit;
+  background: #0c1118;
+}
+.catalogo-barra button, .catalogo-paginas button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.catalogo-barra button.primario {
+  background: #1557bd;
+}
+.catalogo-barra button:disabled, .catalogo-paginas button:disabled, .catalogo-acciones button:disabled {
+  opacity: .5;
+}
+.catalogo-form {
+  width: min(100%, 520px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.catalogo-campo {
+  display: grid;
+  gap: 6px;
+}
+.catalogo-tabla {
+  overflow-x: auto;
+}
+.catalogo-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.catalogo-tabla th, .catalogo-tabla td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.catalogo-tabla th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.catalogo-acciones {
+  display: flex;
+  gap: 6px;
+}
+.catalogo-acciones button {
+  min-height: 32px;
+  padding: 4px 8px;
+}
+.catalogo-paginas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.catalogo-detalle {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+}
+.catalogo-detalle dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.catalogo-detalle dt {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+.catalogo-detalle dd {
+  margin: 0;
+}
+.catalogo-detalle h3 {
+  font-size: 14px;
+  text-transform: capitalize;
+}
