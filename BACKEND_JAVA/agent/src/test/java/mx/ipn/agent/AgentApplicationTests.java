@@ -48,6 +48,37 @@ class AgentApplicationTests {
         }
     }
 
+    @Test
+    void lasRespuestas401LlevanCabecerasCors() throws Exception {
+        HttpRequest sinToken = solicitud("/chat/acceso").header("Origin", "http://localhost:5173").GET().build();
+        try (HttpClient cliente = HttpClient.newHttpClient()) {
+            HttpResponse<Void> respuesta = cliente.send(sinToken, HttpResponse.BodyHandlers.discarding());
+            assertThat(respuesta.statusCode()).isEqualTo(401);
+            assertThat(respuesta.headers().firstValue("Access-Control-Allow-Origin"))
+                    .hasValue("http://localhost:5173");
+        }
+    }
+
+    @Test
+    void laAdministracionDeOllamaRequiereTokenYSoloAceptaTuneles() throws Exception {
+        String bearer = "Bearer token-academico-de-prueba";
+        try (HttpClient cliente = HttpClient.newHttpClient()) {
+            HttpRequest estadoSinToken = solicitud("/admin/ollama").GET().build();
+            HttpRequest cambioSinToken = solicitud("/admin/ollama").header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"url\":\"https://a.trycloudflare.com\"}")).build();
+            HttpRequest urlAjena = solicitud("/admin/ollama").header("Authorization", bearer)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"url\":\"https://evil.com\"}")).build();
+            HttpRequest estado = solicitud("/admin/ollama").header("Authorization", bearer).GET().build();
+            assertThat(cliente.send(estadoSinToken, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(401);
+            assertThat(cliente.send(cambioSinToken, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(401);
+            assertThat(cliente.send(urlAjena, HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(400);
+            HttpResponse<String> respuesta = cliente.send(estado, HttpResponse.BodyHandlers.ofString());
+            assertThat(respuesta.statusCode()).isEqualTo(200);
+            assertThat(respuesta.body()).contains("\"model\"").contains("\"url\"");
+        }
+    }
+
     private HttpRequest.Builder solicitud(String ruta) {
         return HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta));
     }
