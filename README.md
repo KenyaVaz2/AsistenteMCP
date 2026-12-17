@@ -143,9 +143,3 @@ en Google Colab, todo publicado y probado desde el navegador.
 - [x] Notebook de Colab que enciende Ollama (`qwen3:8b`) y registra su túnel en el `agent`
 - [x] [Diccionario de datos](BACKEND_JAVA/docs/Diccionario_de_datos.md) y diagrama entidad-relación
 - [x] Guía técnica en PDF y código en GitHub
-
-### Pendiente
-
-- [ ] Confirmar con el docente que React (en lugar de Angular) cumple el requisito del frontend
-- [ ] Probar las 13 consultas con el modelo real
-- [ ] Al terminar la evaluación: retirar los permisos de escritura de la base y cambiar los tokens
